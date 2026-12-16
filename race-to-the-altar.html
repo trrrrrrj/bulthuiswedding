@@ -56,8 +56,38 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
         <button id="pause" type="button">Pause</button>
       </div>
     </div>
+    <form class="post" id="post" hidden>
+      <p id="postMsg"></p>
+      <div class="row" id="postRow">
+        <input id="postName" maxlength="16" placeholder="Your name" autocomplete="nickname" aria-label="Your name for the leaderboard">
+        <button type="submit" id="postBtn">Post score</button>
+      </div>
+    </form>
   </div>
 </main>
+<style>
+.post{margin-top:12px;padding:12px;border:2px dashed var(--gold);border-radius:10px;background:var(--deep)}
+.post p{margin:0 0 8px}
+.post .row{display:flex;gap:8px;flex-wrap:wrap}
+.post [hidden]{display:none}
+.post input{flex:1 1 180px;min-height:44px;font:16px "DM Sans",system-ui,sans-serif;color:var(--ink);background:var(--navy);border:2px solid var(--olive);border-radius:8px;padding:0 12px}
+.post input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.board{max-width:960px;margin:28px auto 0;padding:0 16px}
+.board h2{font:400 13px/1.5 "Press Start 2P",monospace;color:var(--gold);margin:0 0 14px}
+.board ol{list-style:none;margin:0;padding:0;background:var(--navy);border-radius:10px;overflow:hidden}
+.board li{display:grid;grid-template-columns:2.5ch 1fr auto;grid-template-areas:'r n s' 'r l s';gap:0 10px;align-items:center;padding:8px 14px;border-top:1px solid #2b3866}
+.board li:first-child{border-top:0}
+.board li .r{grid-area:r;font:400 11px "Press Start 2P",monospace;color:var(--dim)}
+.board li:nth-child(1) .r{color:var(--gold)}
+.board li .n{grid-area:n;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board li .s{grid-area:s;font:400 12px "Press Start 2P",monospace;color:var(--ink)}
+.board li .l{grid-area:l;font-size:12px;color:var(--pink)}
+.board li.empty{display:block;color:var(--dim)}
+</style>
+<section class="board" id="board" hidden>
+  <h2>Leaderboard · top 10</h2>
+  <ol id="top"><li class="empty">Loading scores…</li></ol>
+</section>
 <style>
 .levels{max-width:960px;margin:28px auto 0;padding:0 16px 40px}
 .levels h2{font:400 13px/1.5 "Press Start 2P",monospace;color:var(--pink);margin:0 0 14px}
@@ -76,6 +106,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 
 <script>
 {
+/* Leaderboard: paste the Google Apps Script web app URL here (see tools/README.md). Empty = no leaderboard. */
+const BOARD_URL='';
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
 const W=640,H=320,GY=262,LEN=7200;
 const C={ink:'#f3eee6',pink:'#c2366b',pinkL:'#e0618f',navy:'#22305c',gold:'#f2c14e',olive:'#6b7a35',pine:'#4b5a24',pineD:'#38441a',skin:'#e8b98f',hair1:'#5a3a22',hair2:'#2b1d14',log:'#7a4f2e',logD:'#553620',rock:'#7d8499',rockD:'#5b6175',dark:'#111827',white:'#eef1f6',gray:'#8a90a3',orange:'#ec7a2c'};
@@ -120,7 +152,7 @@ function enterLevel(i){S.lv=i;S.lvDist=0;S.ls=0;S.meet=null;S.obs=[];S.gets=[];S
 
 /* input */
 let duckHeld=false;
-function startAt(i){reset();enterLevel(i)}
+function startAt(i){reset();S.from=i;hidePost();enterLevel(i)}
 function jump(){
   if(S.mode==='title'||(S.mode==='win'&&S.t>.8)){startAt(0);return}
   if(S.mode==='over'&&S.t>.8){startAt(S.lv);return}
@@ -131,11 +163,12 @@ function jump(){
 function duck(on){duckHeld=on;if(on&&S.mode==='play'&&!S.p.ground)S.p.vy+=500}
 function pause(){if(S.mode==='play'||S.mode==='intro'){S.prev=S.mode;S.mode='pause'}else if(S.mode==='pause')S.mode=S.prev}
 addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input'))return;
   if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();jump()}
   else if(['ArrowDown','KeyS'].includes(e.code)){e.preventDefault();duck(true)}
   else if(e.code==='KeyP'||e.code==='Escape')pause();
 });
-addEventListener('keyup',e=>{if(['ArrowDown','KeyS'].includes(e.code))duck(false)});
+addEventListener('keyup',e=>{if(e.target.closest&&e.target.closest('input'))return;if(['ArrowDown','KeyS'].includes(e.code))duck(false)});
 let ty=null;
 cv.addEventListener('pointerdown',e=>{ty=e.clientY;e.preventDefault()});
 cv.addEventListener('pointerup',e=>{if(ty!==null&&e.clientY-ty>30){duck(true);setTimeout(()=>duck(false),450)}else jump();ty=null});
@@ -193,8 +226,8 @@ function update(dt){
   for(const o of S.obs)if(over(hb,o,o.fly?2:3)){crash();return}
 }
 function saveBest(){const sc=score();S.newBest=sc>best;if(S.newBest){best=sc;try{localStorage.setItem('rtta-best',best)}catch(e){}}}
-function crash(){S.mode='over';S.t=0;S.shake=1.5;burst(95,S.p.y-20,C.pinkL,18);tone(220,.35,'sawtooth',.06,70);saveBest()}
-function win(){S.bonus+=1000;S.mode='win';S.t=0;S.obs=[];burst(100,GY-40,C.gold,30,400);burst(100,GY-40,C.pinkL,30,400);renderList(6);saveBest();jingle([523,659,784,1047,784,1047])}
+function crash(){S.mode='over';S.t=0;S.shake=1.5;burst(95,S.p.y-20,C.pinkL,18);tone(220,.35,'sawtooth',.06,70);saveBest();offerPost()}
+function win(){S.bonus+=1000;S.mode='win';S.t=0;S.obs=[];burst(100,GY-40,C.gold,30,400);burst(100,GY-40,C.pinkL,30,400);renderList(6);saveBest();offerPost();jingle([523,659,784,1047,784,1047])}
 
 /* drawing helpers */
 function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
@@ -435,6 +468,40 @@ function draw(){
   else if(S.mode==='pause'){box(100,60);txt('PAUSED',W/2,138,16,C.ink)}
   ctx.restore();
 }
+
+/* leaderboard */
+const bd=document.getElementById('board'),topEl=document.getElementById('top'),pf=document.getElementById('post'),pMsg=document.getElementById('postMsg'),pRow=document.getElementById('postRow'),pName=document.getElementById('postName'),pBtn=document.getElementById('postBtn');
+function showTop(list){
+  topEl.textContent='';
+  if(!list||!list.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first!';topEl.append(li);return}
+  list.forEach((e,i)=>{const li=document.createElement('li');for(const[c,t]of[['r',i+1],['n',e.name],['s',e.score],['l',e.level>=6?'Made it!':'Level '+e.level]]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.append(sp)}topEl.append(li)});
+}
+function boardFail(){if(!topEl.querySelector('.n')){topEl.textContent='';const li=document.createElement('li');li.className='empty';li.textContent="Couldn't load scores right now.";topEl.append(li)}}
+function loadBoard(){fetch(BOARD_URL).then(r=>r.json()).then(d=>showTop(d.top)).catch(boardFail)}
+function hidePost(){pf.hidden=true}
+function offerPost(){
+  if(!BOARD_URL)return;
+  S.final=score();S.posted=false;pf.hidden=false;
+  if(S.from!==0){pMsg.textContent='Practice run. Retries and picked levels don\'t count: to post a score, pick Level 1 below and go as far as you can in one run.';pRow.hidden=true;return}
+  if(S.final<=0){hidePost();return}
+  pMsg.textContent='Score: '+S.final+'. Put it on the leaderboard?';pRow.hidden=false;pBtn.disabled=false;pBtn.textContent='Post score';
+  try{pName.value=pName.value||localStorage.getItem('rtta-name')||''}catch(e){}
+}
+pf.addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=pName.value.trim();
+  if(!name){pName.focus();return}
+  if(S.posted)return;S.posted=true;
+  try{localStorage.setItem('rtta-name',name)}catch(e){}
+  pBtn.disabled=true;pBtn.textContent='Posting…';
+  fetch(BOARD_URL,{method:'POST',body:JSON.stringify({name,score:S.final,level:Math.min(6,S.lv+1)})})
+    .then(r=>r.json()).then(d=>{
+      if(!d.ok)throw d;
+      showTop(d.top);pRow.hidden=true;pMsg.textContent='Posted! Check the leaderboard below.';
+      bd.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }).catch(()=>{S.posted=false;pBtn.disabled=false;pBtn.textContent='Try again';pMsg.textContent="That didn't go through. Check your connection and try again."});
+});
+if(BOARD_URL){bd.hidden=false;loadBoard()}
 
 let last=performance.now();
 function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
