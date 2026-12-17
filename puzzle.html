@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Taylor &amp; Sam · A Little Puzzle</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jost@5/400.css">
+<style>
+:root{color-scheme:dark;--bg:#0f1730;--panel:#18223f;--rose:#9c3d5c;--blush:#e9cfd6;--sage:#d9dcc6;--ink:#f7f2e8;--dim:#b8bba3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#1d2a55 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 "Jost","Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 16px;border-bottom:1px solid rgba(233,207,214,.15)}
+h1{font:400 clamp(1.5rem,4vw,2.1rem)/1.1 "Cormorant Garamond",Georgia,serif;margin:0}
+h1 i{color:var(--blush)}
+.stats{font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--sage);display:flex;gap:16px}
+.stats b{font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+.ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);background:transparent;border:1px solid rgba(233,207,214,.4);border-radius:2px;min-height:40px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--blush)}
+button[aria-pressed=true],button.primary{background:var(--rose);border-color:var(--rose)}
+button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
+.sep{width:1px;height:24px;background:rgba(233,207,214,.25);margin:0 4px}
+#stage{position:relative;flex:1;background:radial-gradient(ellipse at 50% 45%,#34416f 0%,#232d52 70%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.win{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,15,32,.55);padding:16px}
+.win[hidden]{display:none}
+.card{background:var(--panel);border:1px solid rgba(233,207,214,.3);border-radius:4px;padding:26px 28px;text-align:center;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.card h2{font:400 2.4rem/1.1 "Cormorant Garamond",Georgia,serif;margin:0 0 6px}
+.card h2 i{color:var(--blush)}
+.card p{margin:0 0 6px;color:var(--sage)}
+.card .best{font-size:.85rem;color:var(--dim);margin-bottom:18px}
+.card .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.hint{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:max-content;max-width:calc(100% - 24px);margin:0;padding:6px 14px;border-radius:20px;background:rgba(15,23,48,.85);text-align:center;font-size:.82rem;color:var(--dim);pointer-events:none;transition:opacity .6s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Taylor <i>&amp;</i> Sam</h1>
+  <div class="stats" aria-live="polite"><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00</b></span></div>
+  <div class="ctrls">
+    <button type="button" data-n="12">12</button>
+    <button type="button" data-n="24">24</button>
+    <button type="button" data-n="54">54</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" id="peek" aria-pressed="false">Peek</button>
+    <button type="button" id="shuffle">Shuffle</button>
+  </div>
+</header>
+<div id="stage">
+  <canvas id="c" aria-label="Jigsaw puzzle of Taylor and Sam's engagement photo. Drag pieces into the frame; they click into place when close."></canvas>
+  <p class="hint" id="hint">Drag the pieces into the frame. They click into place when they're close.</p>
+  <div class="win" id="win" hidden>
+    <div class="card" role="dialog" aria-labelledby="winT">
+      <h2 id="winT">A perfect <i>match</i></h2>
+      <p id="winMsg"></p>
+      <p class="best" id="winBest"></p>
+      <div class="row">
+        <button type="button" class="primary" id="again">Play again</button>
+        <button type="button" id="look">Admire it</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+const IMG_SRC = 'img/puzzle-proposal.jpg';
+const GRIDS = {12:[3,4], 24:[4,6], 54:[6,9]};
+const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
+const stage = document.getElementById('stage');
+const $ = id => document.getElementById(id);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let img, W, H, cols, rows, cw, ch, pad, pieces = [], order = [];
+let view = {s:1, ox:0, oy:0, w:0, h:0, dpr:1};
+let drag = null, peek = false, done = false, started = 0, elapsed = 0, timer = 0;
+let size = +(localStorage.getItem('ts-puzzle-size') || 24);
+let confetti = [], raf = 0, dirty = true;
+
+// ---------- piece shapes ----------
+// One tab edge, in units of the edge (t along, n outward). Drawn from start to end.
+const TAB = [
+  [0.36,0],
+  [[0.42,0],[0.44,0.06],[0.40,0.12]],
+  [[0.34,0.22],[0.42,0.27],[0.50,0.27]],
+  [[0.58,0.27],[0.66,0.22],[0.60,0.12]],
+  [[0.56,0.06],[0.58,0],[0.64,0]],
+];
+function edge(p, ax, ay, bx, by, sign, depth){
+  if (!sign){ p.lineTo(bx, by); return; }
+  const dx = bx-ax, dy = by-ay, len = Math.hypot(dx,dy), ux = dx/len, uy = dy/len;
+  const nx = uy*sign, ny = -ux*sign; // outward = (d.y, -d.x) for clockwise paths
+  const pt = ([t,n]) => [ax + dx*t + nx*n*depth, ay + dy*t + ny*n*depth];
+  p.lineTo(...pt(TAB[0]));
+  for (let i=1;i<TAB.length;i++) p.bezierCurveTo(...pt(TAB[i][0]), ...pt(TAB[i][1]), ...pt(TAB[i][2]));
+  p.lineTo(bx, by);
+}
+function piecePath(pc){
+  const p = new Path2D(), d = Math.min(cw,ch), x = pad, y = pad;
+  p.moveTo(x, y);
+  edge(p, x, y, x+cw, y, pc.e[0], d);
+  edge(p, x+cw, y, x+cw, y+ch, pc.e[1], d);
+  edge(p, x+cw, y+ch, x, y+ch, pc.e[2], d);
+  edge(p, x, y+ch, x, y, pc.e[3], d);
+  p.closePath();
+  return p;
+}
+
+// ---------- setup ----------
+function build(){
+  [cols, rows] = GRIDS[size];
+  cw = W/cols; ch = H/rows; pad = Math.ceil(Math.min(cw,ch)*0.3);
+  const rnd = () => Math.random() < .5 ? 1 : -1;
+  const hT = [...Array(rows)].map(() => [...Array(cols)].map(rnd)); // tab below row r
+  const vT = [...Array(rows)].map(() => [...Array(cols)].map(rnd)); // tab right of col c
+  pieces = [];
+  for (let r=0;r<rows;r++) for (let c=0;c<cols;c++){
+    const pc = {r, c, tx:c*cw, ty:r*ch, x:0, y:0, placed:false,
+      e:[ r ? -hT[r-1][c] : 0, c<cols-1 ? vT[r][c] : 0, r<rows-1 ? hT[r][c] : 0, c ? -vT[r][c-1] : 0 ]};
+    const can = document.createElement('canvas');
+    can.width = Math.ceil(cw + pad*2); can.height = Math.ceil(ch + pad*2);
+    const g = can.getContext('2d'), path = piecePath(pc);
+    g.save(); g.clip(path);
+    g.drawImage(img, pc.tx - pad, pc.ty - pad, can.width, can.height, 0, 0, can.width, can.height);
+    // soft bevel so pieces read as cardboard
+    g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.35)'; g.translate(-1,-1); g.stroke(path);
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.translate(2,2); g.stroke(path);
+    g.restore();
+    g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.35)'; g.stroke(path);
+    pc.can = can;
+    pc.alpha = g.getImageData(0,0,can.width,can.height).data;
+    pieces.push(pc);
+  }
+  order = pieces.slice().sort(() => Math.random() - .5);
+  done = false; elapsed = 0; started = 0; clearInterval(timer); timer = 0;
+  $('win').hidden = true; confetti = [];
+  document.querySelectorAll('[data-n]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.n === size));
+  layout(); scatter(); stats(); draw();
+}
+
+function layout(){
+  const r = stage.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+  view.w = r.width; view.h = r.height; view.dpr = dpr;
+  cvs.width = Math.round(r.width*dpr); cvs.height = Math.round(r.height*dpr);
+  // frame takes ~40% of the stage, leaving room around it for loose pieces
+  let s = Math.sqrt((view.w < 600 ? 0.28 : 0.38)*view.w*view.h/(W*H));
+  s = Math.min(s, (view.w-24)/W, (view.h-24)/H);
+  view.s = s;
+  const fw = W*s, fh = H*s, spareX = view.w - fw, spareY = view.h - fh;
+  view.ox = (view.w - fw)/2;
+  view.oy = spareY > spareX ? Math.max(14, Math.min(spareY*0.12, 40)) : spareY/2;
+  if (pieces.length) clampAll();
+  dirty = true;
+}
+function bounds(){ // visible area in puzzle units, minus a margin
+  const {s, ox, oy, w, h} = view, m = 4/s;
+  return [-ox/s + m + pad, -oy/s + m + pad, (w-ox)/s - m - cw - pad, (h-oy)/s - m - ch - pad];
+}
+function clampAll(){
+  const [x0,y0,x1,y1] = bounds();
+  for (const p of pieces) if (!p.placed){
+    p.x = Math.max(x0, Math.min(x1, p.x)); p.y = Math.max(y0, Math.min(y1, p.y));
+  }
+}
+function scatter(){
+  const [x0,y0,x1,y1] = bounds(), laid = [];
+  for (const p of pieces){
+    if (p.placed) continue;
+    // best of a few random spots: off the frame first, then away from other pieces
+    let best = null, bestScore = -Infinity;
+    for (let i=0;i<60;i++){
+      const x = x0 + Math.random()*Math.max(0, x1-x0), y = y0 + Math.random()*Math.max(0, y1-y0);
+      const ix = Math.min(x + cw, W) - Math.max(x, 0), iy = Math.min(y + ch, H) - Math.max(y, 0);
+      const overFrame = ix > 0 && iy > 0 ? ix*iy/(cw*ch) : 0;
+      let near = Infinity;
+      for (const q of laid) near = Math.min(near, Math.hypot(q.x - x, q.y - y));
+      const score = -overFrame*1e6 + Math.min(near, cw*1.5);
+      if (score > bestScore){ best = [x,y]; bestScore = score; }
+    }
+    [p.x, p.y] = best; laid.push(p);
+  }
+  dirty = true;
+}
+
+// ---------- drawing ----------
+function draw(){
+  const {s, ox, oy, dpr} = view;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,view.w,view.h);
+  ctx.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
+  // frame
+  ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(0,0,W,H);
+  if (peek){ ctx.globalAlpha = .28; ctx.drawImage(img,0,0,W,H); ctx.globalAlpha = 1; }
+  ctx.lineWidth = 2/s; ctx.strokeStyle = 'rgba(233,207,214,.45)'; ctx.strokeRect(0,0,W,H);
+  ctx.setLineDash([3/s,6/s]); ctx.strokeStyle = 'rgba(233,207,214,.12)'; ctx.beginPath();
+  for (let c=1;c<cols;c++){ ctx.moveTo(c*cw,0); ctx.lineTo(c*cw,H); }
+  for (let r=1;r<rows;r++){ ctx.moveTo(0,r*ch); ctx.lineTo(W,r*ch); }
+  ctx.stroke(); ctx.setLineDash([]);
+  // placed pieces first, then loose ones in stacking order
+  for (const p of pieces) if (p.placed) ctx.drawImage(p.can, p.x - pad, p.y - pad);
+  if (done) ctx.drawImage(img, 0, 0, W, H); // finished: show the photo without seams
+  for (const p of order) if (!p.placed){
+    const lifted = drag && drag.p === p;
+    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = (lifted ? 22 : 8)*dpr; ctx.shadowOffsetY = (lifted ? 10 : 3)*dpr;
+    ctx.drawImage(p.can, p.x - pad, p.y - pad);
+    ctx.shadowColor = 'transparent';
+  }
+  // confetti hearts (screen space)
+  if (confetti.length){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    for (const k of confetti){
+      ctx.save(); ctx.translate(k.x,k.y); ctx.rotate(k.a); ctx.fillStyle = k.col; ctx.globalAlpha = Math.min(1, k.life);
+      heart(k.sz); ctx.restore();
+    }
+  }
+  dirty = false;
+}
+function heart(z){
+  ctx.beginPath(); ctx.moveTo(0, z*.3);
+  ctx.bezierCurveTo(-z, -z*.3, -z*.4, -z, 0, -z*.45);
+  ctx.bezierCurveTo(z*.4, -z, z, -z*.3, 0, z*.3); ctx.fill();
+}
+function loop(){
+  if (confetti.length){
+    for (const k of confetti){ k.x += k.vx; k.y += k.vy; k.vy += .06; k.a += k.va; k.life -= .006; }
+    confetti = confetti.filter(k => k.life > 0 && k.y < view.h + 30);
+    dirty = true;
+  }
+  if (dirty) draw();
+  raf = requestAnimationFrame(loop);
+}
+
+// ---------- input ----------
+function toPuzzle(e){
+  const r = cvs.getBoundingClientRect();
+  return [(e.clientX - r.left - view.ox)/view.s, (e.clientY - r.top - view.oy)/view.s];
+}
+function hit(p, x, y){
+  const lx = Math.floor(x - p.x + pad), ly = Math.floor(y - p.y + pad);
+  if (lx < 0 || ly < 0 || lx >= p.can.width || ly >= p.can.height) return false;
+  return p.alpha[(ly*p.can.width + lx)*4 + 3] > 20;
+}
+cvs.addEventListener('pointerdown', e => {
+  if (done || drag) return;
+  const [x,y] = toPuzzle(e);
+  for (let i=order.length-1;i>=0;i--){
+    const p = order[i];
+    if (p.placed || !hit(p,x,y)) continue;
+    order.splice(i,1); order.push(p);
+    drag = {p, dx:x - p.x, dy:y - p.y, id:e.pointerId};
+    cvs.setPointerCapture(e.pointerId); cvs.style.cursor = 'grabbing';
+    if (!started) startClock();
+    $('hint').style.opacity = 0;
+    dirty = true; return;
+  }
+});
+cvs.addEventListener('pointermove', e => {
+  if (drag && e.pointerId === drag.id){
+    const [x,y] = toPuzzle(e), [x0,y0,x1,y1] = bounds();
+    drag.p.x = Math.max(x0, Math.min(x1, x - drag.dx));
+    drag.p.y = Math.max(y0, Math.min(y1, y - drag.dy));
+    dirty = true;
+  } else if (!drag && !done){
+    const [x,y] = toPuzzle(e);
+    cvs.style.cursor = order.some(p => !p.placed && hit(p,x,y)) ? 'grab' : 'default';
+  }
+});
+function release(e){
+  if (!drag || e.pointerId !== drag.id) return;
+  const p = drag.p; drag = null; cvs.style.cursor = 'default';
+  const tol = Math.max(Math.min(cw,ch)*0.22, 14/view.s);
+  if (Math.hypot(p.x - p.tx, p.y - p.ty) < tol){
+    p.x = p.tx; p.y = p.ty; p.placed = true; click();
+    stats();
+    if (pieces.every(q => q.placed)) win();
+  }
+  dirty = true;
+}
+cvs.addEventListener('pointerup', release);
+cvs.addEventListener('pointercancel', release);
+
+// ---------- game flow ----------
+function fmt(sec){ const m = Math.floor(sec/60), s = Math.floor(sec%60); return `${m}:${String(s).padStart(2,'0')}`; }
+function startClock(){
+  started = performance.now();
+  timer = setInterval(() => { elapsed = (performance.now() - started)/1000; $('time').textContent = fmt(elapsed); }, 250);
+}
+function stats(){
+  $('count').textContent = `${pieces.filter(p => p.placed).length} / ${pieces.length}`;
+  if (!started) $('time').textContent = '0:00';
+}
+function win(){
+  done = true; clearInterval(timer); elapsed = (performance.now() - started)/1000;
+  $('time').textContent = fmt(elapsed);
+  const key = 'ts-puzzle-best-' + size, prev = +localStorage.getItem(key) || 0;
+  const record = !prev || elapsed < prev;
+  if (record) localStorage.setItem(key, elapsed.toFixed(1));
+  $('winMsg').textContent = `${size} pieces in ${fmt(elapsed)}.`;
+  $('winBest').textContent = record ? (prev ? `A new personal best (was ${fmt(prev)}).` : 'Your first finish at this size.') : `Your best: ${fmt(prev)}.`;
+  if (!reduced){
+    const cols = ['#e9cfd6','#9c3d5c','#f7f2e8','#d9dcc6','#c97a93'];
+    for (let i=0;i<140;i++) confetti.push({x:view.w/2 + (Math.random()-.5)*view.w*.6, y:view.h*.35 + (Math.random()-.5)*60,
+      vx:(Math.random()-.5)*7, vy:-Math.random()*7 - 2, a:Math.random()*6, va:(Math.random()-.5)*.15,
+      sz:6 + Math.random()*8, life:1 + Math.random()*.8, col:cols[i%cols.length]});
+  }
+  setTimeout(() => { $('win').hidden = false; $('again').focus(); }, reduced ? 0 : 900);
+}
+let actx;
+function click(){ // little wooden "tock" when a piece lands
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(220, t + .08);
+    g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .12);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + .13);
+  } catch {}
+}
+
+document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => {
+  size = +b.dataset.n; localStorage.setItem('ts-puzzle-size', size); build();
+}));
+$('shuffle').addEventListener('click', () => { if (done) build(); else { order.sort(() => Math.random() - .5); scatter(); } });
+$('peek').addEventListener('click', () => { peek = !peek; $('peek').setAttribute('aria-pressed', peek); dirty = true; });
+$('again').addEventListener('click', build);
+$('look').addEventListener('click', () => { $('win').hidden = true; confetti = []; });
+addEventListener('resize', layout);
+
+img = new Image();
+img.onload = () => { W = img.naturalWidth; H = img.naturalHeight; build(); loop(); };
+img.src = IMG_SRC;
+})();
+</script>
+</body>
+</html>
