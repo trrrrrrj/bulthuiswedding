@@ -305,20 +305,26 @@ function castle(cx,b){
   // archway through the castle, with gold trim
   R(cx-16,b-40,32,40,dk);R(cx-13,b-44,26,4,dk);R(cx-9,b-47,18,3,dk);R(cx-16,b-41,2,41,g);R(cx+14,b-41,2,41,g);R(cx-13,b-45,26,1,g);
 }
-// Snow White-style wishing well: round stone wall, wooden posts, shingled roof, crank and bucket
-function well(x,b){
-  const st='#9a93ad',sd='#77708c',wd='#7a4f2e',wl='#553620',rf='#b8435f',rd='#8f2f48';
-  R(x-24,b-2,48,2,'rgba(0,0,0,.25)');
-  R(x-20,b-24,40,24,st);R(x+6,b-24,14,24,sd);R(x-22,b-27,44,4,'#b3acc6');R(x-22,b-24,44,1,sd);
-  for(let y=b-20;y<b;y+=6)for(let k=-18+((y/6|0)%2)*5;k<16;k+=10)R(x+k,y,7,1,sd);
-  R(x-16,b-26,32,2,'#1f3b6e');R(x-12,b-26,2,1,C.gold);R(x+5,b-26,2,1,C.gold);
-  R(x-19,b-56,4,30,wd);R(x+15,b-56,4,30,wd);R(x-19,b-56,1,30,'#9a6a40');R(x+15,b-56,1,30,'#9a6a40');
-  R(x-15,b-48,30,2,wl);R(x+19,b-49,5,2,wl);R(x+22,b-49,2,6,wl);
-  R(x-1,b-46,1,10,'#c9bda8');R(x-4,b-37,8,6,wd);R(x-4,b-37,8,1,C.gold);
-  ctx.fillStyle=rf;ctx.beginPath();ctx.moveTo(x-28,b-54);ctx.lineTo(x,b-74);ctx.lineTo(x+28,b-54);ctx.fill();
-  ctx.fillStyle=rd;ctx.beginPath();ctx.moveTo(x,b-74);ctx.lineTo(x+28,b-54);ctx.lineTo(x,b-54);ctx.fill();
-  for(let k=0;k<3;k++)R(x-22+k*3,b-58-k*4,44-k*6,1,rd);R(x-28,b-55,56,2,'#6d2238');R(x-1,b-78,2,5,C.gold);
-  for(const[fx,fc]of[[-26,C.pinkL],[-22,C.gold],[22,C.pinkL],[26,'#7fc8ff']]){R(x+fx,b-4,3,3,fc);R(x+fx+1,b-1,1,1,'#3d6b3a')}
+// Proposal wishing well: an ornate bronze arch with roses, ribbons and two birds over a carved cream stone basin.
+// The arch is drawn behind the couple and the basin in front, so they stand at the well.
+function wellBack(cx,b){
+  const br='#6f6a4a',bd='#4a4632',bl='#a39a6a',ro='#c0502e',rl='#e07a52',top=b-92;
+  for(const sx of[-1,1]){const px=cx+sx*26;R(px-2,top+30,4,b-20-(top+30),br);R(px+(sx<0?-1:1),top+30,1,b-20-(top+30),bl);
+    for(let y=top+40;y<b-20;y+=9)R(px-4,y,8,1,bd);R(px-5,b-28,10,6,'#b8924a');R(px-3,b-26,6,2,'#d9b26a');
+    for(const ry of[top+46,top+60]){R(px-3,ry,5,4,ro);R(px-2,ry,2,2,rl)}}
+  ctx.strokeStyle=br;ctx.lineWidth=4;ctx.beginPath();ctx.arc(cx,top+32,26,Math.PI,0);ctx.stroke();ctx.strokeStyle=bl;ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx,top+32,28,Math.PI,0);ctx.stroke();
+  for(const a of[-2.6,-2.2,-.95,-.55]){const rx=cx+Math.cos(a)*26,ry=top+32+Math.sin(a)*26;R(rx-2,ry-2,5,4,ro);R(rx-1,ry-2,2,2,rl)}
+  R(cx-7,top+2,14,14,bd);R(cx-6,top+3,12,12,'#2f2c22');R(cx-3,top+6,6,6,'#d9b26a');R(cx-2,top+7,4,4,'#2f2c22');R(cx-8,top+15,16,3,'#8a6a3a');R(cx-1,top-6,3,8,br);R(cx-2,top-9,5,4,bl);
+  for(const sx of[-1,1]){const bx=cx+sx*18;R(bx-5,top+6,10,3,br);R(bx+(sx<0?-7:4),top+3,4,3,br);R(bx+(sx<0?4:-6),top+8,3,2,bd);R(bx+(sx<0?-1:-2),top+5,3,2,bl)}
+}
+function wellFront(cx,b){
+  const c='#ece0c4',sh='#cdbf9e',dk='#b3a582',ln='#9a8c6a';
+  R(cx-30,b-21,60,4,c);R(cx-32,b-18,64,2,sh);R(cx-28,b-22,56,2,'#f6eedb');R(cx-22,b-21,44,1,'#d8caa8');
+  R(cx-25,b-16,50,5,c);R(cx+8,b-16,17,5,sh);for(let k=-21;k<21;k+=7){R(cx+k,b-15,3,2,dk);R(cx+k+2,b-13,2,1,ln)}
+  R(cx-18,b-11,36,2,c);R(cx+6,b-11,12,2,sh);
+  R(cx-7,b-9,14,6,c);R(cx+2,b-9,5,6,sh);R(cx-4,b-8,2,2,dk);R(cx+1,b-6,2,2,dk);
+  R(cx-13,b-3,26,3,c);R(cx+4,b-3,9,3,sh);
+  for(const sx of[-1,1])for(let k=0;k<4;k++)R(cx+sx*(17+k*3),b-5+(k%2)*2,2,2,'#1f2233');
 }
 function tri(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w/2,y);ctx.lineTo(x+w,y+h);ctx.fill()}
 function ridge(x,base,amp,seed){return base-amp*(.55*Math.sin(x*.006+seed)+.3*Math.sin(x*.017+seed*2)+.15*Math.sin(x*.041+seed*3))}
@@ -545,11 +551,12 @@ function draw(){
   scenery(L);groundDraw(L);
   if(S.meet&&S.lv===5)altar(Math.round(S.meet.x)-27);
   if(S.meet&&S.lv===1)show(Math.round(S.meet.x));
-  if(S.meet&&S.lv===4)well(Math.round(S.meet.x)+90,GY);
+  if(S.meet&&S.lv===4)wellBack(Math.round(S.meet.x)-2,GY);
   if(S.meet&&S.lv===2)wreck(Math.round(S.meet.x)+104);
   for(const it of S.gets){const b=(Math.sin(S.t*5+it.x*.05)*2)|0;L.rings?ring(it.x,it.y+b):heart(it.x+1,it.y+2+b,C.pinkL)}
   for(const o of S.obs)D[o.k](o);
   drawPeople();
+  if(S.meet&&S.lv===4)wellFront(Math.round(S.meet.x)-2,GY);
   for(const q of S.parts){ctx.globalAlpha=Math.max(0,Math.min(1,q.l/.6));if(q.h){R(q.x,q.y,2,2,q.c);R(q.x+3,q.y,2,2,q.c);R(q.x,q.y+1,5,2,q.c);R(q.x+1,q.y+3,3,1,q.c);R(q.x+2,q.y+4,1,1,q.c)}else R(q.x,q.y,3,3,q.c)}
   ctx.globalAlpha=1;
   const sc=score();
