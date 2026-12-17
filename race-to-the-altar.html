@@ -121,11 +121,11 @@ const W=640,H=320,GY=262,LEN=7200;
 const C={ink:'#f3eee6',pink:'#c2366b',pinkL:'#e0618f',navy:'#22305c',gold:'#f2c14e',olive:'#6b7a35',pine:'#4b5a24',pineD:'#38441a',skin:'#e8b98f',hair1:'#5a3a22',hair2:'#2b1d14',log:'#7a4f2e',logD:'#553620',rock:'#7d8499',rockD:'#5b6175',dark:'#111827',white:'#eef1f6',gray:'#8a90a3',orange:'#ec7a2c'};
 
 const LV=[
- {n:"IT'S A MATCH",t:"Matched on Hinge, then found out we were coworkers",scene:'app',sky:['#f6f3f1','#e9e2e6'],ground:'#ffffff',top:'#ddd6db',pat:'nav',obs:[['nope','redflag'],['ghost','broken'],['typing','bell']],stars:0},
+ {n:"IT'S A MATCH",t:"Matched on Hinge, then found out we were coworkers",scene:'app',sky:['#f6f3f1','#e9e2e6'],ground:'#ffffff',top:'#ddd6db',pat:'nav',obs:[['nope','redflag'],'ghost','typing'],stars:0},
  {n:'FIRST DATE',t:'The Christmas show at SeaWorld',scene:'sea',sky:['#0b1a33','#173a5e'],ground:'#5c4632',top:'#7a5d42',pat:'planks',obs:[['penguin','present'],['snowman','candycane'],['gull','snowflake']],stars:1},
  {n:'MAKING IT OFFICIAL',t:"Taylor was picking up Caitlyn from the airport when they got into a car accident. Sam came to help, then told work he'd be late because his girlfriend was in an accident. That's how we became official!",scene:'road',sky:['#0f1220','#2a2440'],ground:'#2b2b33',top:'#4a4a55',pat:'road',obs:[['cone','sign'],['barrier','suitcase'],['jet','helicopter']],alt:'hubcap',stars:1},
- {n:'PARIS',t:'Our vacation in the City of Light',scene:'paris',sky:['#2a1f3d','#d9837a'],ground:'#6b5a5a',top:'#8a7672',pat:'cobble',obs:[['cafe','easel','poodle'],['bread','scooter','suitcase'],['pigeon','balloon']],stars:0},
- {n:'ENGAGED!',t:'The proposal at Magic Kingdom',scene:'park',sky:['#0d1230','#2b2a6b'],ground:'#8a5a4a',top:'#a8735f',pat:'path',obs:[['stroller','teacup'],['cart','popcorn'],['rocket','balloon']],alt:'trash',stars:1},
+ {n:'PARIS',t:'Our vacation in the City of Light',scene:'paris',sky:['#2a1f3d','#d9837a'],ground:'#6b5a5a',top:'#8a7672',pat:'cobble',obs:[['cafe','easel','poodle'],['bread','scooter','suitcase'],'pigeon'],stars:0},
+ {n:'ENGAGED!',t:'The proposal at Magic Kingdom',scene:'park',sky:['#0d1230','#2b2a6b'],ground:'#8a5a4a',top:'#a8735f',pat:'path',obs:[['stroller','teacup'],['cart','popcorn'],'rocket'],alt:'trash',stars:1},
  {n:'THE WEDDING',t:'The Adirondacks · fall 2027',scene:'mount',sky:['#0d1428','#1f2d55'],ground:'#3b4620',top:'#4b5a24',pat:'grass',obs:[['log','adkchair'],['rock','pumpkin','canoe'],['loon','owl']],alt:'bear',stars:1,rings:1}
 ];
 
@@ -203,7 +203,7 @@ document.getElementById('pause').addEventListener('click',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(S.mode==='play'||S.mode==='intro'))pause()});
 
 /* obstacles: w,h, fly */
-const K={nope:[26,26],ghost:[24,28],typing:[32,16,1],penguin:[20,24],snowman:[26,32],gull:[28,14,1],cone:[20,26],barrier:[44,24],hubcap:[18,18],jet:[38,16,1],cafe:[46,28],redflag:[16,30],broken:[24,22],bell:[20,18,1],present:[22,20],candycane:[14,30],snowflake:[18,18,1],sign:[22,32],helicopter:[40,18,1],teacup:[34,24],popcorn:[18,24],adkchair:[26,28],pumpkin:[24,18],canoe:[48,14],owl:[24,16,1],easel:[26,34],poodle:[28,24],scooter:[40,26],suitcase:[22,22],balloon:[16,24,1],bread:[30,24],pigeon:[24,14,1],stroller:[30,30],cart:[34,30],trash:[20,30],rocket:[30,12,1],log:[44,20],bear:[42,30],rock:[26,26],loon:[30,16,1]};
+const K={nope:[26,26],ghost:[24,28],typing:[32,16,1],penguin:[20,24],snowman:[26,32],gull:[28,14,1],cone:[20,26],barrier:[44,24],hubcap:[18,18],jet:[38,16,1],cafe:[46,28],redflag:[16,30],present:[22,20],candycane:[14,30],snowflake:[18,18,1],sign:[22,32],helicopter:[40,18,1],teacup:[34,24],popcorn:[18,24],adkchair:[26,28],pumpkin:[24,18],canoe:[48,14],owl:[24,16,1],easel:[26,34],poodle:[28,24],scooter:[40,26],suitcase:[22,22],bread:[30,24],pigeon:[24,14,1],stroller:[30,30],cart:[34,30],trash:[20,30],rocket:[30,12,1],log:[44,20],bear:[42,30],rock:[26,26],loon:[30,16,1]};
 function add(k,x,y){const[w,h,f]=K[k];S.obs.push({k,x,y:y??GY-h,w,h,fly:f,f:0})}
 // A level's obstacle slot can be one kind or a list to pick from
 const pick=v=>Array.isArray(v)?v[Math.random()*v.length|0]:v;
@@ -484,9 +484,6 @@ const D={
  hubcap:(o)=>{const cx=o.x+9,cy=o.y+9,a=-o.f*9;circ(cx,cy,9,'#6b7080');circ(cx,cy,8,'#c9ced9');circ(cx,cy,6,'#9aa0ad');ctx.strokeStyle='#eef1f6';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<5;k++){const t=a+k*Math.PI*2/5;ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(t)*7,cy+Math.sin(t)*7)}ctx.stroke();circ(cx,cy,2.5,'#eef1f6');R(cx-1,cy-1,2,2,'#6b7080')},
  jet:(o)=>{const x=o.x,y=o.y;R(x+2,y+5,34,7,'#eef1f6');R(x-2,y+6,4,5,'#eef1f6');R(x-4,y+8,2,2,'#cfd6e4');R(x+1,y+6,4,2,'#7fc8ff');for(let k=0;k<5;k++)R(x+9+k*4,y+7,2,2,'#4a6fa5');R(x+30,y-3,6,8,C.pink);R(x+32,y+2,6,4,C.pink);R(x+14,y+10,12,4,'#b9bfcc');R(x+16,y+13,6,3,'#8a90a3');R(x+26,y+3,8,2,'#b9bfcc');R(x+2,y+11,34,1,'#b9bfcc');if((o.f*4|0)%2)R(x+34,y-4,2,2,'#ff4d4d')},
  redflag:(o)=>{const x=o.x,y=o.y,w=(o.f*6|0)%2;R(x+2,y,2,30,'#3a3d48');R(x,y+28,6,2,'#3a3d48');R(x+4,y+1,10,4,'#e03a3a');R(x+4,y+5,12-w*2,4,'#e03a3a');R(x+4,y+9,9+w,3,'#c22a2a')},
- broken:(o)=>{const x=o.x,y=o.y,c='#e0618f',d='#b8436b';R(x+2,y+2,8,4,c);R(x+14,y+2,8,4,c);R(x,y+5,24,7,c);R(x+2,y+12,20,4,c);R(x+5,y+16,14,3,c);R(x+9,y+19,6,3,c);R(x+4,y+3,3,2,'#f6a8c4');
-   R(x+11,y+4,2,4,'#2b2340');R(x+12,y+8,2,4,'#2b2340');R(x+11,y+12,2,4,'#2b2340');R(x+12,y+16,2,4,'#2b2340');R(x+13,y+6,11,10,'rgba(0,0,0,.08)')},
- bell:(o)=>{const x=o.x,y=o.y,sw=Math.sin(o.f*12)*1.5|0;R(x+8+sw,y,4,3,'#c9962a');R(x+4+sw,y+3,12,10,C.gold);R(x+2+sw,y+12,16,3,C.gold);R(x+8+sw,y+15,4,3,'#c9962a');R(x+6+sw,y+5,2,6,'#ffe08a');circ(x+17,y+3,4,'#e03a3a');R(x+16,y+1,2,4,'#fff')},
  present:(o)=>{const x=o.x,y=o.y;R(x,y+6,22,14,'#c23b3b');R(x+9,y+6,4,14,C.gold);R(x,y+11,22,3,C.gold);R(x+1,y+4,20,3,'#d94a4a');R(x+5,y,5,5,C.gold);R(x+12,y,5,5,C.gold);R(x+10,y+2,2,3,'#c9962a')},
  candycane:(o)=>{const x=o.x,y=o.y;R(x+6,y+5,4,25,C.white);R(x+2,y,10,4,C.white);R(x+1,y+2,3,6,C.white);for(let k=0;k<6;k++)R(x+6,y+7+k*4,4,2,'#d23b3b');R(x+3,y,2,4,'#d23b3b');R(x+8,y,2,4,'#d23b3b');R(x+1,y+5,3,2,'#d23b3b')},
  snowflake:(o)=>{const cx=o.x+9,cy=o.y+9,a=o.f*2;ctx.strokeStyle='#eaf4ff';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<3;k++){const t=a+k*Math.PI/3;ctx.moveTo(cx-Math.cos(t)*8,cy-Math.sin(t)*8);ctx.lineTo(cx+Math.cos(t)*8,cy+Math.sin(t)*8)}ctx.stroke();circ(cx,cy,2.5,'#ffffff')},
@@ -509,7 +506,6 @@ const D={
  scooter:(o)=>{const x=o.x,y=o.y,m='#8fd3c0',md='#5fae9a';R(x+18,y+8,18,10,m);R(x+22,y+6,14,4,m);R(x+20,y+4,14,3,'#5a3a2a');R(x+6,y+4,6,16,m);R(x+4,y,4,5,md);R(x+2,y-1,10,2,'#3a3d48');R(x+10,y+16,26,3,md);R(x+7,y+6,2,3,'#fff3c4');
    circ(x+9,y+21,5,'#1b1b22');circ(x+9,y+21,2,'#c9ced9');circ(x+32,y+21,5,'#1b1b22');circ(x+32,y+21,2,'#c9ced9')},
  suitcase:(o)=>{const x=o.x,y=o.y,b='#8a5a34',bd='#6b4426';R(x,y+5,22,17,b);R(x,y+5,22,2,bd);R(x+7,y,8,2,bd);R(x+6,y,2,6,bd);R(x+14,y,2,6,bd);R(x+5,y+5,2,17,'#d9b26a');R(x+15,y+5,2,17,'#d9b26a');R(x+9,y+10,5,4,'#e9d7b0');R(x+10,y+11,3,1,'#c2366b');R(x+2,y+15,4,3,'#7fc8ff')},
- balloon:(o)=>{const x=o.x,y=o.y,b=Math.sin(o.f*4)*1.5|0;ctx.fillStyle='#d63a3a';ctx.beginPath();ctx.ellipse(x+8,y+7+b,7,8,0,0,Math.PI*2);ctx.fill();R(x+4,y+3+b,2,3,'#f08a8a');R(x+7,y+15+b,3,2,'#a82a2a');R(x+8,y+17+b,1,7,'#eef1f6')},
  bread:(o)=>{R(o.x+6,o.y,4,14,'#d9a35c');R(o.x+13,o.y-2,4,16,'#c98f45');R(o.x+20,o.y+2,4,12,'#d9a35c');R(o.x,o.y+12,30,12,'#8a5a3a');R(o.x+2,o.y+15,26,2,'#6d4529')},
  pigeon:(o)=>{R(o.x+4,o.y+5,16,7,'#7d8499');R(o.x,o.y+3,6,6,'#5b6175');R(o.x-2,o.y+6,3,2,C.orange);R(o.x+18,o.y+6,6,4,'#5b6175');R(o.x+7,o.y+(wing(o)?-1:10),11,4,'#9aa1b5')},
  trash:(o)=>{const x=o.x,y=o.y;R(x+1,y+8,18,22,'#e6dfc6');R(x+13,y+8,6,22,'#d2c9ab');R(x,y+12,20,3,'#7d8f5a');R(x,y+25,20,3,'#7d8f5a');R(x+5,y+16,10,6,'#c9bf9f');R(x+7,y+18,6,2,'#7d8f5a');R(x+2,y+4,16,4,'#5f7043');R(x+4,y+1,12,3,'#5f7043');R(x+8,y-1,4,2,'#5f7043');R(x+3,y+8,14,2,'#2b2f22');R(x,y+29,20,1,'#4a5236')},
