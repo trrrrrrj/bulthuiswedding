@@ -243,7 +243,7 @@ function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w
 function txt(s,x,y,size,col,align='center'){ctx.font=size+'px "Press Start 2P",monospace';ctx.textAlign=align;ctx.fillStyle='#0d1428';ctx.fillText(s,x+2,y+2);ctx.fillStyle=col;ctx.fillText(s,x,y)}
 function rr(x,y,w,h,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill()}
 function circ(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
-const MSG=['hey! :)','commenting to meet here','wait... you work here?!','300 coasters, truth?','lol same building','so... date?'];
+const MSG=['hey! :)','commenting to meet here','wait... you work at Tait?','300 coasters, truth?',"lol I'm working on Mario"];
 function eiffel(ex,b){
   const T='#2a1e3a',G='rgba(240,176,112,';
   const gl=ctx.createRadialGradient(ex,b-120,10,ex,b-120,150);gl.addColorStop(0,G+'.28)');gl.addColorStop(1,G+'0)');ctx.fillStyle=gl;ctx.fillRect(ex-150,b-270,300,300);
