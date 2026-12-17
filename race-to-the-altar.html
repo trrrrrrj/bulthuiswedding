@@ -317,11 +317,26 @@ function pine(x,y,s,c){for(let i=0;i<4;i++){const w=(4-i)*4*s,h=6*s;R(x-w/2,y-(i
 function each(f,bw,cb){const o=S.scroll*f,i0=Math.floor(o/bw);for(let i=i0-1;i<=i0+Math.ceil(W/bw)+1;i++)cb(i*bw-o,i)}
 function skyline(f,bw,minH,maxH,seed,col,win,roof){each(f,bw,(x,i)=>{const h=minH+hash(i,seed)*(maxH-minH)|0;R(x,GY-h,bw-3,h,col);if(roof){R(x+2,GY-h-7,bw-7,7,roof);R(x+bw/2-3,GY-h-12,3,5,roof)}if(win)for(let y=GY-h+8;y<GY-10;y+=11)for(let wx=x+5;wx<x+bw-8;wx+=9)if(hash(i*37+y,seed+((wx-x)/9|0))>.55)R(wx,y,4,5,win)})}
 
+// Level 1 art: a gallery with tall paned windows, a plank floor and a pink wavy steel track on wooden A-frames
+function gallery(x,y,k){
+  for(const wy of[y+4,y+44])for(let wx=x+4-(k*7)%20;wx<x+96;wx+=20){R(wx,wy,14,34,'#eef1f6');R(wx+2,wy+2,10,30,'#c9d6e6');R(wx+2,wy+18,10,14,'#9aa79a');for(let g=wy+7;g<wy+32;g+=5)R(wx+2,g,10,1,'#eef1f6');R(wx+6,wy+2,1,30,'#eef1f6')}
+  R(x,y+82,96,22,'#e3b77f');for(let py=y+86;py<y+104;py+=5)R(x,py,96,1,'#c8955e');for(let px=x+(k*9)%14;px<x+96;px+=14)R(px,y+83+(px%3)*5,1,5,'#c8955e');
+  for(const lx of[x+6,x+74]){R(lx,y+40,3,44,'#b8864e');R(lx+12,y+40,3,44,'#b8864e');R(lx+1,y+58,14,2,'#8a6034');R(lx+1,y+72,14,2,'#8a6034')}
+  for(let px=0;px<96;px+=2){const ty=y+34-Math.sin(px*.05+k)*16|0;R(x+px,ty,2,5,'#d98a9a');R(x+px,ty,2,1,'#e8a5b2');if(px%8===0)R(x+px,ty+2,1,1,'#5a2a3a')}
+}
+function coaster(f,base,amp,fr,ph){
+  const o=S.scroll*f,yAt=sx=>base-Math.sin((sx+o)*fr+ph)*amp|0;
+  const sp=Math.round(Math.PI/fr/2),i0=Math.floor(o/sp);
+  for(let i=i0-1;i<=i0+Math.ceil(W/sp)+1;i++){const tx=i*sp-o+sp/2|0,ty=yAt(tx)+9,h=GY-ty;if(h<6)continue;const s=Math.max(6,h*.32|0);
+    for(let yy=0;yy<h;yy+=2){const d=3+(s-3)*yy/h|0;R(tx-d-3,ty+yy,3,2,'#b8864e');R(tx+d,ty+yy,3,2,'#b8864e');R(tx-d-3,ty+yy,1,2,'#d4a36a');if(yy>8&&yy%18<2)R(tx-d,ty+yy,2*d,2,'#8a6034')}R(tx-s-6,GY-3,2*s+12,3,'#8a6034');R(tx-4,ty-2,8,3,'#e07a82')}
+  for(let sx=0;sx<=W;sx+=2){const y=yAt(sx);R(sx,y,2,9,'#d98a9a');R(sx,y,2,2,'#e8a5b2');R(sx,y+7,2,2,'#b86b7c');if(((sx+o)|0)%12<2)R(sx,y+4,2,2,'#5a2a3a')}
+}
 function scenery(L){
   const s=L.scene;
   if(s==='app'){
-    each(.1,180,(x,i)=>{const y=30+(((i%2)+2)%2)*14,cw=112,ch=184,k=((i%4)+4)%4;rr(x+20,y+5,cw,ch,12,'rgba(80,20,60,.25)');rr(x+16,y,cw,ch,12,'#fff7fa');rr(x+24,y+8,cw-16,104,8,['#7fc8ff','#f6c08a','#b6e3a1','#c9a6f2'][k]);{const who=k%2?'T':'S',sc=3.2,top=who==='S'?44:40;ctx.save();ctx.beginPath();ctx.rect(x+24,y+8,cw-16,104);ctx.clip();ctx.translate(x+53,y+22);ctx.scale(sc,sc);person(0,top,who,OUT[0][who],-1,false,1);ctx.restore();
+    each(.1,180,(x,i)=>{const y=30+(((i%2)+2)%2)*14,cw=112,ch=184,k=((i%4)+4)%4;rr(x+20,y+5,cw,ch,12,'rgba(80,20,60,.25)');rr(x+16,y,cw,ch,12,'#fff7fa');rr(x+24,y+8,cw-16,104,8,'#cfc6b8');{const who=k%2?'T':'S',sc=3.2,top=who==='S'?44:40;ctx.save();ctx.beginPath();ctx.rect(x+24,y+8,cw-16,104);ctx.clip();gallery(x+24,y+8,k);ctx.translate(x+53,y+22);ctx.scale(sc,sc);person(0,top,who,OUT[0][who],-1,false,1);ctx.restore();
       ctx.font='9px "Press Start 2P",monospace';ctx.textAlign='left';ctx.fillStyle='#2b2340';ctx.fillText(who==='S'?'Sam':'Taylor',x+24,y+128);R(x+24,y+120,0,0,'#000')}R(x+24,y+132,44,4,'#b9a9c0');R(x+24,y+140,54,4,'#b9a9c0');circ(x+46,y+164,13,'#fff');ctx.strokeStyle='#d0c4d6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+46,y+164,13,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#9a8aa6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+41,y+159);ctx.lineTo(x+51,y+169);ctx.moveTo(x+51,y+159);ctx.lineTo(x+41,y+169);ctx.stroke();circ(x+98,y+164,13,C.pink);heart(x+91,y+158,'#fff')});
+    coaster(.2,GY-96,26,.011,0);coaster(.2,GY-38,12,.009,2.2);
     ctx.font='8px "Press Start 2P",monospace';ctx.textAlign='left';
     each(.3,240,(x,i)=>{const m=MSG[((i%5)+5)%5],me=((i%2)+2)%2,w=ctx.measureText(m).width+18,y=112+(((i%3)+3)%3)*38;rr(x,y,w,24,12,me?C.pink:'#ffffff');R(me?x+w-10:x+4,y+20,8,6,me?C.pink:'#ffffff');ctx.fillStyle=me?C.ink:'#2b2340';ctx.fillText(m,x+9,y+16)})}
   else if(s==='sea'){R(0,196,W,GY-196,'#1d5a7a');each(.1,40,(x,i)=>R(x,200+(i%3)*14,22,2,'#3f86a8'));if(S.orca){const o=S.orca,y=214-Math.sin(o.ph*Math.PI)*46;R(o.x,y,30,12,C.dark);R(o.x+4,y+8,18,4,C.white);R(o.x+22,y+2,5,3,C.white);R(o.x+10,y-6,5,6,C.dark);R(o.x-6,y+2,6,8,C.dark)}
