@@ -196,7 +196,7 @@ function add(k,x,y){const[w,h,f]=K[k];S.obs.push({k,x,y:y??GY-h,w,h,fly:f,f:0})}
 function spawnObs(){
   const L=LV[S.lv],r=Math.random(),late=S.lvDist>1200||S.lv>0;
   if(late&&r<.24){add(L.obs[2],W+20,Math.random()<.5?GY-98:GY-54)}
-  else if(r<.62)add(L.alt&&Math.random()<.4?L.alt:L.obs[0],W+20);
+  else if(r<.62)add(L.alt&&Math.random()<.6?L.alt:L.obs[0],W+20);
   else{add(L.obs[1],W+20);if(S.lv>=2&&Math.random()<.15)add(L.obs[0],W+20+K[L.obs[1]][0]+4)}
   S.spawn=(.85+Math.random()*.9)*Math.max(.6,380/S.speed)+.3;
 }
@@ -464,7 +464,7 @@ const D={
  gull:(o)=>{R(o.x+4,o.y+6,18,6,C.white);R(o.x,o.y+6,5,3,C.orange);R(o.x+20,o.y+7,6,3,C.gray);R(o.x+8,o.y+(wing(o)?0:10),12,4,C.gray)},
  cone:(o)=>{R(o.x+8,o.y,4,6,C.orange);R(o.x+6,o.y+6,8,6,C.white);R(o.x+4,o.y+12,12,8,C.orange);R(o.x,o.y+22,20,4,'#a8501a')},
  barrier:(o)=>{R(o.x,o.y+2,44,10,C.orange);for(let k=0;k<4;k++)R(o.x+4+k*11,o.y+2,5,10,C.white);R(o.x+4,o.y+12,4,12,C.gray);R(o.x+36,o.y+12,4,12,C.gray);R(o.x+2,o.y-2,4,4,C.gold)},
- hubcap:(o)=>{const r=(o.f*10|0)%2;R(o.x+4,o.y,10,18,'#b9bfcc');R(o.x,o.y+4,18,10,'#b9bfcc');R(o.x+7,o.y+7,4,4,C.gray);r?R(o.x+8,o.y+1,2,16,C.gray):R(o.x+1,o.y+8,16,2,C.gray)},
+ hubcap:(o)=>{const cx=o.x+9,cy=o.y+9,a=-o.f*9;circ(cx,cy,9,'#6b7080');circ(cx,cy,8,'#c9ced9');circ(cx,cy,6,'#9aa0ad');ctx.strokeStyle='#eef1f6';ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<5;k++){const t=a+k*Math.PI*2/5;ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(t)*7,cy+Math.sin(t)*7)}ctx.stroke();circ(cx,cy,2.5,'#eef1f6');R(cx-1,cy-1,2,2,'#6b7080')},
  jet:(o)=>{const x=o.x,y=o.y;R(x+2,y+5,34,7,'#eef1f6');R(x-2,y+6,4,5,'#eef1f6');R(x-4,y+8,2,2,'#cfd6e4');R(x+1,y+6,4,2,'#7fc8ff');for(let k=0;k<5;k++)R(x+9+k*4,y+7,2,2,'#4a6fa5');R(x+30,y-3,6,8,C.pink);R(x+32,y+2,6,4,C.pink);R(x+14,y+10,12,4,'#b9bfcc');R(x+16,y+13,6,3,'#8a90a3');R(x+26,y+3,8,2,'#b9bfcc');R(x+2,y+11,34,1,'#b9bfcc');if((o.f*4|0)%2)R(x+34,y-4,2,2,'#ff4d4d')},
  cafe:(o)=>{R(o.x+14,o.y,18,4,C.white);R(o.x+21,o.y+4,4,24,C.dark);R(o.x+16,o.y+26,14,2,C.dark);R(o.x,o.y+8,3,20,C.dark);R(o.x,o.y+16,12,3,C.dark);R(o.x+10,o.y+19,2,9,C.dark)},
  bread:(o)=>{R(o.x+6,o.y,4,14,'#d9a35c');R(o.x+13,o.y-2,4,16,'#c98f45');R(o.x+20,o.y+2,4,12,'#d9a35c');R(o.x,o.y+12,30,12,'#8a5a3a');R(o.x+2,o.y+15,26,2,'#6d4529')},
@@ -476,15 +476,26 @@ const D={
  rock:(o)=>{R(o.x+3,o.y,o.w-6,o.h,C.rock);R(o.x,o.y+6,o.w,o.h-6,C.rock);R(o.x,o.y+o.h-5,o.w,5,C.rockD);R(o.x+5,o.y+3,5,3,'#9aa1b5')},
  loon:(o)=>{R(o.x+6,o.y+6,20,8,C.dark);R(o.x,o.y+4,9,6,C.dark);R(o.x-4,o.y+6,4,2,'#2b2f3a');R(o.x+2,o.y+5,2,2,'#d23b3b');R(o.x+10,o.y+8,12,2,C.ink);R(o.x+10,o.y+(wing(o)?-2:12),12,4,C.dark)}
 };
+// The accident: another car crashed into the back of Taylor's car (Taylor's car faces right, the other car hit it from behind)
 function wreck(x){
   const b=GY,body='#8c929e',dk='#5f6470',lt='#aab0bb',gl='#9fc4e0',blink=(S.t*3|0)%2;
-  R(x+2,b-28,60,18,body);R(x+6,b-44,44,16,body);R(x+6,b-44,44,2,lt);R(x+10,b-47,36,2,'#3a3d48');R(x+14,b-49,2,2,'#3a3d48');R(x+40,b-49,2,2,'#3a3d48');
-  R(x+9,b-41,11,10,gl);R(x+22,b-41,11,10,gl);R(x+35,b-41,11,10,gl);R(x+37,b-40,1,3,'#eef6ff');R(x+38,b-37,2,1,'#eef6ff');R(x+40,b-36,1,3,'#eef6ff');R(x+42,b-38,2,1,'#eef6ff');
-  R(x+2,b-14,60,3,dk);R(x+21,b-28,1,16,dk);R(x+34,b-28,1,16,dk);R(x+24,b-24,4,1,dk);R(x+37,b-24,4,1,dk);
-  R(x+52,b-34,12,3,body);R(x+56,b-37,9,3,body);R(x+60,b-28,3,4,dk);R(x+62,b-24,3,5,dk);R(x+56,b-17,8,2,'#3a3d48');R(x+63,b-15,3,6,'#3a3d48');R(x+55,b-26,3,2,dk);R(x+50,b-21,3,2,dk);
-  R(x+2,b-26,3,4,blink?C.orange:'#5a3a20');R(x+55,b-30,3,3,blink?C.orange:'#5a3a20');
-  circ(x+14,b-7,7,'#1b1b22');circ(x+14,b-7,3,'#8a90a3');circ(x+48,b-6,6,'#1b1b22');circ(x+48,b-6,2,'#8a90a3');
-  for(let k=0;k<3;k++){const ph=(S.t*.7+k/3)%1;ctx.globalAlpha=(1-ph)*.6;circ(x+58+ph*6,b-38-ph*34,3+ph*6,'#b9bfcc')}ctx.globalAlpha=1;
+  // Taylor's car: intact front on the right, crumpled rear on the left
+  R(x+6,b-28,58,18,body);R(x+10,b-44,40,16,body);R(x+10,b-44,40,2,lt);R(x+14,b-47,32,2,'#3a3d48');
+  R(x+13,b-41,10,10,gl);R(x+25,b-41,10,10,gl);R(x+37,b-41,10,10,gl);
+  R(x+6,b-14,58,3,dk);R(x+24,b-28,1,16,dk);R(x+36,b-28,1,16,dk);R(x+27,b-24,4,1,dk);R(x+39,b-24,4,1,dk);
+  R(x+60,b-26,4,4,'#fff3c4');R(x+62,b-18,3,4,dk);
+  R(x+2,b-30,6,4,body);R(x+1,b-26,5,5,dk);R(x+3,b-21,6,4,body);R(x+1,b-17,5,5,dk);R(x+8,b-28,1,14,'#3a3d48');R(x+10,b-34,2,6,'#3a3d48');
+  R(x+14,b-40,1,3,'#eef6ff');R(x+15,b-37,2,1,'#eef6ff');R(x+17,b-36,1,3,'#eef6ff');
+  R(x+3,b-24,2,3,blink?'#ff4d4d':'#5a2020');
+  circ(x+18,b-7,7,'#1b1b22');circ(x+18,b-7,3,'#8a90a3');circ(x+52,b-7,7,'#1b1b22');circ(x+52,b-7,3,'#8a90a3');
+  // the other car, nose crumpled into Taylor's bumper
+  const o=x-56,rb='#7a2f3a',rd='#55202a',rl='#9a4452';
+  R(o,b-26,50,16,rb);R(o+6,b-40,30,14,rb);R(o+6,b-40,30,2,rl);R(o+9,b-37,11,9,gl);R(o+22,b-37,11,9,gl);R(o+24,b-36,1,3,'#eef6ff');R(o+25,b-33,3,1,'#eef6ff');
+  R(o,b-12,50,2,rd);R(o+20,b-26,1,14,rd);
+  R(o+44,b-32,8,3,rb);R(o+48,b-35,6,3,rb);R(o+50,b-28,4,5,rd);R(o+52,b-23,4,6,rd);R(o+46,b-20,3,2,rd);R(o+41,b-24,3,2,rd);R(o+54,b-30,2,16,'#3a3d48');
+  R(o+1,b-24,3,3,blink?C.orange:'#5a3a20');R(o+48,b-16,4,3,blink?C.orange:'#5a3a20');
+  circ(o+12,b-7,7,'#1b1b22');circ(o+12,b-7,3,'#8a90a3');circ(o+40,b-7,7,'#1b1b22');circ(o+40,b-7,3,'#8a90a3');
+  for(let k=0;k<3;k++){const ph=(S.t*.7+k/3)%1;ctx.globalAlpha=(1-ph)*.6;circ(x-2+ph*6,b-34-ph*34,3+ph*6,'#b9bfcc')}ctx.globalAlpha=1;
   R(x+72,b-22,10,4,'#eef1f6');for(let k=0;k<2;k++)R(x+74+k*4,b-22,2,4,C.orange);R(x+76,b-18,2,18,'#8a90a3');
 }
 function camel(x,y,ph){
@@ -519,7 +530,7 @@ function draw(){
   scenery(L);groundDraw(L);
   if(S.meet&&S.lv===5)altar(Math.round(S.meet.x)-27);
   if(S.meet&&S.lv===1)show(Math.round(S.meet.x));
-  if(S.meet&&S.lv===2)wreck(Math.round(S.meet.x)+34);
+  if(S.meet&&S.lv===2)wreck(Math.round(S.meet.x)+104);
   for(const it of S.gets){const b=(Math.sin(S.t*5+it.x*.05)*2)|0;L.rings?ring(it.x,it.y+b):heart(it.x+1,it.y+2+b,C.pinkL)}
   for(const o of S.obs)D[o.k](o);
   drawPeople();
