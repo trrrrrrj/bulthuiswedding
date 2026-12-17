@@ -126,7 +126,7 @@ const LV=[
  {n:'MAKING IT OFFICIAL',t:"Taylor was picking up Caitlyn from the airport when they got into a car accident. Sam came to help, then told work he'd be late because his girlfriend was in an accident. That's how we became official!",scene:'road',sky:['#0f1220','#2a2440'],ground:'#2b2b33',top:'#4a4a55',pat:'road',obs:['cone','barrier','jet'],alt:'hubcap',stars:1},
  {n:'PARIS',t:'Our vacation in the City of Light',scene:'paris',sky:['#2a1f3d','#d9837a'],ground:'#6b5a5a',top:'#8a7672',pat:'cobble',obs:['cafe','bread','pigeon'],stars:0},
  {n:'ENGAGED!',t:'The proposal at Magic Kingdom',scene:'park',sky:['#0d1230','#2b2a6b'],ground:'#8a5a4a',top:'#a8735f',pat:'path',obs:['stroller','cart','rocket'],alt:'trash',stars:1},
- {n:'THE WEDDING',t:'The Adirondacks · fall 2027',scene:'mount',sky:['#0d1428','#1f2d55'],ground:'#3b4620',top:'#4b5a24',pat:'grass',obs:['log','rock','loon'],alt:['bear','otter'],stars:1,rings:1}
+ {n:'THE WEDDING',t:'The Adirondacks · fall 2027',scene:'mount',sky:['#0d1428','#1f2d55'],ground:'#3b4620',top:'#4b5a24',pat:'grass',obs:['log','rock','loon'],alt:'bear',stars:1,rings:1}
 ];
 
 const list=document.getElementById('list'),list2=document.getElementById('list2'),pickBtn=document.getElementById('pickBtn'),more=document.getElementById('more');
@@ -203,7 +203,7 @@ document.getElementById('pause').addEventListener('click',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(S.mode==='play'||S.mode==='intro'))pause()});
 
 /* obstacles: w,h, fly */
-const K={nope:[26,26],ghost:[24,28],typing:[32,16,1],penguin:[20,24],snowman:[26,32],gull:[28,14,1],cone:[20,26],barrier:[44,24],hubcap:[18,18],jet:[38,16,1],cafe:[32,28],bread:[30,24],pigeon:[24,14,1],stroller:[30,30],cart:[34,30],trash:[20,30],rocket:[30,12,1],log:[44,20],bear:[42,30],otter:[32,14],rock:[26,26],loon:[30,16,1]};
+const K={nope:[26,26],ghost:[24,28],typing:[32,16,1],penguin:[20,24],snowman:[26,32],gull:[28,14,1],cone:[20,26],barrier:[44,24],hubcap:[18,18],jet:[38,16,1],cafe:[32,28],bread:[30,24],pigeon:[24,14,1],stroller:[30,30],cart:[34,30],trash:[20,30],rocket:[30,12,1],log:[44,20],bear:[42,30],rock:[26,26],loon:[30,16,1]};
 function add(k,x,y){const[w,h,f]=K[k];S.obs.push({k,x,y:y??GY-h,w,h,fly:f,f:0})}
 function spawnObs(){
   const L=LV[S.lv],r=Math.random(),late=S.lvDist>1200||S.lv>0;
@@ -240,7 +240,7 @@ function update(dt){
   if(!S.meet){S.spawn-=dt;if(S.spawn<=0)spawnObs()}
   else{S.meet.x=Math.max(96,S.meet.x-dx);if(S.meet.x<=96&&S.p.ground){S.mode='meet';S.mt=1.2;S.obs=[];burst(96,GY-40,C.pinkL,20,300);jingle([784,988,1175]);return}}
   S.getT-=dt;if(S.getT<=0&&!S.meet){const n=1+(Math.random()*3|0),y=GY-60-Math.random()*60;for(let i=0;i<n;i++)S.gets.push({x:W+20+i*28,y,w:16,h:16});S.getT=1.4+Math.random()*2}
-  for(const o of S.obs){o.x-=dx*(o.fly?1.12:o.k==='hubcap'?1.18:o.k==='bear'?1.1:o.k==='otter'?1.15:1);o.f+=dt}
+  for(const o of S.obs){o.x-=dx*(o.fly?1.12:o.k==='hubcap'?1.18:o.k==='bear'?1.1:1);o.f+=dt}
   S.obs=S.obs.filter(o=>o.x>-60);
   for(const g of S.gets)g.x-=dx;
   const hb=hitbox();
@@ -486,9 +486,6 @@ const D={
    R(x+10,y+6,28,16,b);R(x+20,y+3,14,5,b);R(x+30,y+8,10,10,d);R(x+2,y+8,12,11,b);R(x+2,y+5,3,4,b);R(x+10,y+5,3,4,b);R(x+3,y+6,1,2,d);R(x+11,y+6,1,2,d);
    R(x-2,y+13,6,5,m);R(x-3,y+13,2,2,'#141010');R(x+5,y+11,2,2,'#141010');
    R(x+12+(w?0:2),y+21,5,9,d);R(x+20-(w?0:2),y+21,5,9,b);R(x+28+(w?2:0),y+21,5,9,d);R(x+34-(w?2:0),y+21,5,9,b);R(x+38,y+9,3,3,b)},
- otter:(o)=>{const x=o.x,y=o.y,w=(o.f*10|0)%2,b='#6b4a32',l='#a8835f';
-   R(x+6,y+4,20,7,b);R(x+8,y+8,14,3,l);R(x,y+3,8,7,b);R(x+1,y+7,5,3,l);R(x-1,y+5,1,1,'#141010');R(x+2,y+4,2,2,'#141010');R(x+5,y+2,2,2,b);
-   R(x+25,y+6,7,3,b);R(x+30,y+7,2,2,b);R(x+8+(w?0:2),y+11,3,3,b);R(x+20-(w?0:2),y+11,3,3,b)},
  log:(o)=>{R(o.x,o.y+4,o.w,o.h-4,C.log);R(o.x,o.y+4,o.w,3,C.logD);R(o.x+o.w-8,o.y+2,8,o.h-2,'#a87449');R(o.x+o.w-6,o.y+6,4,o.h-10,C.log)},
  rock:(o)=>{R(o.x+3,o.y,o.w-6,o.h,C.rock);R(o.x,o.y+6,o.w,o.h-6,C.rock);R(o.x,o.y+o.h-5,o.w,5,C.rockD);R(o.x+5,o.y+3,5,3,'#9aa1b5')},
  loon:(o)=>{R(o.x+6,o.y+6,20,8,C.dark);R(o.x,o.y+4,9,6,C.dark);R(o.x-4,o.y+6,4,2,'#2b2f3a');R(o.x+2,o.y+5,2,2,'#d23b3b');R(o.x+10,o.y+8,12,2,C.ink);R(o.x+10,o.y+(wing(o)?-2:12),12,4,C.dark)}
