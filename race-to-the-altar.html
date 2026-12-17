@@ -348,7 +348,7 @@ function lakeside(x,y){
 function scenery(L){
   const s=L.scene;
   if(s==='app'){
-    each(.1,180,(x,i)=>{const y=30+(((i%2)+2)%2)*14,cw=112,ch=184,k=((i%4)+4)%4;rr(x+20,y+5,cw,ch,12,'rgba(80,20,60,.25)');rr(x+16,y,cw,ch,12,'#ffffff');rr(x+24,y+8,cw-16,104,8,k%2?'#cfc6b8':['#7fc8ff','#f6c08a','#b6e3a1','#c9a6f2'][k]);{const who=k%2?'T':'S',sc=3.2,top=who==='S'?44:40;ctx.save();ctx.beginPath();ctx.rect(x+24,y+8,cw-16,104);ctx.clip();if(who==='T'){if(k===3)lakeside(x+24,y+8);else gallery(x+24,y+8,k)}else if(k===0)snowy(x+24,y+8);else spaceport(x+24,y+8);ctx.translate(x+53,y+22);ctx.scale(sc,sc);person(0,top,who,OUT[0][who],-1,false,1);ctx.restore();
+    each(.1,180,(x,i)=>{const y=30+(((i%2)+2)%2)*14,cw=112,ch=184,k=((i%4)+4)%4;rr(x+20,y+5,cw,ch,12,'rgba(80,20,60,.25)');rr(x+16,y,cw,ch,12,'#ffffff');rr(x+24,y+8,cw-16,104,8,k%2?'#cfc6b8':['#7fc8ff','#f6c08a','#b6e3a1','#c9a6f2'][k]);{const who=k%2?'T':'S',sc=3.2,top=who==='S'?44:40;ctx.save();ctx.beginPath();ctx.rect(x+24,y+8,cw-16,104);ctx.clip();if(who==='T'){if(k===3)lakeside(x+24,y+8);else gallery(x+24,y+8,k)}else if(k===0)snowy(x+24,y+8);else spaceport(x+24,y+8);if(who==='T'&&k===3){ctx.translate(x+58,y+20);ctx.scale(2.35,2.35)}else{ctx.translate(x+53,y+22);ctx.scale(sc,sc)}person(0,top,who,who==='T'&&k===3?LAKE:OUT[0][who],-1,false,1);ctx.restore();
       ctx.font='9px "Press Start 2P",monospace';ctx.textAlign='left';ctx.fillStyle='#2b2340';ctx.fillText(who==='S'?'Sam':'Taylor',x+24,y+128);R(x+24,y+120,0,0,'#000')}ctx.font='6px "Press Start 2P",monospace';ctx.fillStyle='#7a6a8a';ctx.fillText(['300 COASTERS','MEET HERE?','THEME PARKS!','1ST DATE?'][k],x+24,y+144);circ(x+46,y+164,13,'#fff');ctx.strokeStyle='#d0c4d6';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+46,y+164,13,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#9a8aa6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+41,y+159);ctx.lineTo(x+51,y+169);ctx.moveTo(x+51,y+159);ctx.lineTo(x+41,y+169);ctx.stroke();circ(x+98,y+164,13,'#6b2d5c');heart(x+91,y+158,'#fff')});
     ctx.font='8px "Press Start 2P",monospace';ctx.textAlign='left';
     each(.3,240,(x,i)=>{const m=MSG[((i%MSG.length)+MSG.length)%MSG.length],me=((i%2)+2)%2,w=ctx.measureText(m).width+18,y=112+(((i%3)+3)%3)*38;if(!me){rr(x-1,y-1,w+2,26,13,'#cfc6cd');R(x+3,y+20,10,8,'#cfc6cd')}rr(x,y,w,24,12,me?'#6b2d5c':'#ffffff');R(me?x+w-10:x+4,y+20,8,6,me?'#6b2d5c':'#ffffff');ctx.fillStyle=me?C.ink:'#2b2340';ctx.fillText(m,x+9,y+16)})}
@@ -380,6 +380,8 @@ function groundDraw(L){
   else{each(1,32,x=>{R(x,GY+12,10,3,'#2c3517');R(x+18,GY+30,6,3,'#2c3517');R(x+8,GY+44,4,2,C.pink)})}
 }
 
+// Taylor's lakeside profile photo outfit: sleeveless black top, blush-pink skirt with gold flecks
+const LAKE={top:'#1b1b22',bare:1,dress:'#e8c4bc',emb:'#d9b26a',shoes:'#1b1b1b'};
 const OUT=[
  {S:{top:'#7fb3e0',collar:'#eef1f6',legs:'#c9a87a',shoes:'#9a5a32'},T:{top:'#f4f0ff',belt:C.pink,legs:'#2b2340',shoes:'#1b1b1b'}},
  {S:{top:'#c23b3b',stripe:'#eef1f6',legs:'#2b2340',hat:'santa'},T:{top:'#2f7a4a',stripe:'#eef1f6',legs:'#2b2340',hat:'santa'}},
@@ -419,7 +421,7 @@ function person(x,y,who,o,fr,duck,dir){
   /* arm toward front */
   const ax=dir>0?x+bx+bw-2:x+bx-1;
   if(o.cast&&!duck){const cx2=dir>0?x+bx+2:x+bx-2,sl='#c2366b';R(ax,tt+2,3,5,o.jacket||o.top);R(cx2,tt+6,10,4,'#f7f7f4');R(cx2+(dir>0?0:9),tt+7,1,2,'#d9d9d4');R(dir>0?cx2+10:cx2-2,tt+6,2,3,skin);for(let k=0;k<4;k++)R(x+bx+(dir>0?bw-3-k*2:1+k*2),tt+k*2,2,2,sl);R(cx2+3,tt+7,1,1,'#b8b8b2');R(cx2+6,tt+8,1,1,'#b8b8b2')}else
-  R(ax,tt+2,3,duck?6:9,o.strapless||o.dress&&!o.jacket?(o.strapless?skin:o.top):o.jacket||o.top);R(ax,tt+(duck?7:11),3,2,skin);
+  R(ax,tt+2,3,duck?6:9,o.bare?skin:o.strapless||o.dress&&!o.jacket?(o.strapless?skin:o.top):o.jacket||o.top);R(ax,tt+(duck?7:11),3,2,skin);
   if(o.ring&&!duck)R(ax+1,tt+11,1,1,'#ffffff');
   if(o.bouquet&&!duck){const bx2=dir>0?x+bw:x-5;R(bx2,tt+8,6,5,C.pinkL);R(bx2+1,tt+7,2,2,C.white);R(bx2+3,tt+9,2,2,C.white);R(bx2+2,tt+13,2,4,C.olive)}
   /* head */
