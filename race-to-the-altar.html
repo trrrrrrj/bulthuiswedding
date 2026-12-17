@@ -209,8 +209,8 @@ function add(k,x,y){const[w,h,f]=K[k];S.obs.push({k,x,y:y??GY-h,w,h,fly:f,f:0})}
 const pick=v=>Array.isArray(v)?v[Math.random()*v.length|0]:v;
 function spawnObs(){
   const L=LV[S.lv],r=Math.random(),late=S.lvDist>1200||S.lv>0;
-  // Flyers: high ones pass overhead; low ones hit a standing runner. Half the low ones come stacked with two above them, too high to jump, so they must be ducked.
-  if(late&&r<.3){const k=pick(L.obs[2]);if(Math.random()<.65){add(k,W+20,GY-30-K[k][1]);if(Math.random()<.5){add(k,W+20,GY-98);add(k,W+20,GY-134)}}else add(k,W+20,GY-98)}
+  // Flyers: high ones pass overhead; low ones hit a standing runner. Most low ones come stacked with two above them, too high to jump, so they must be ducked.
+  if(late&&r<.35){const k=pick(L.obs[2]);if(Math.random()<.75){add(k,W+20,GY-30-K[k][1]);if(Math.random()<.8){add(k,W+20,GY-98);add(k,W+20,GY-134)}}else add(k,W+20,GY-98)}
   else if(r<.65)add(L.alt&&Math.random()<.6?(Array.isArray(L.alt)?L.alt[Math.random()*L.alt.length|0]:L.alt):pick(L.obs[0]),W+20);
   else{const a=pick(L.obs[1]);add(a,W+20);if(S.lv>=2&&Math.random()<.15)add(pick(L.obs[0]),W+20+K[a][0]+4)}
   S.spawn=(.85+Math.random()*.9)*Math.max(.6,380/S.speed)+.3;
