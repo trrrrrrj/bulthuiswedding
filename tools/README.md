@@ -38,7 +38,7 @@ One-time setup:
 The "Scores" tab appears with the first posted score.
 
 Moderating: delete a row in the "Scores" tab to remove a name or score.
-The board shows each name's best score, top 10.
+The board shows the top 10 scores; the same name can appear more than once.
 
 If you change `leaderboard.gs` later, use **Deploy → Manage deployments →
 Edit → Version: New version** so the URL stays the same.

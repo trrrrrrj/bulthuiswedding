@@ -26,17 +26,16 @@ function json_(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-// Best score per name, highest first.
+// Top scores, highest first. The same name can appear more than once.
 function top_() {
   const rows = sheet_().getDataRange().getValues().slice(1);
-  const best = {};
+  const all = [];
   for (const [, name, score, level] of rows) {
     const n = String(name).trim(), s = Number(score);
     if (!n || !isFinite(s)) continue;
-    const k = n.toLowerCase();
-    if (!best[k] || s > best[k].score) best[k] = { name: n, score: s, level: Number(level) || 1 };
+    all.push({ name: n, score: s, level: Number(level) || 1 });
   }
-  return Object.values(best).sort((a, b) => b.score - a.score).slice(0, TOP);
+  return all.sort((a, b) => b.score - a.score).slice(0, TOP);
 }
 
 function doGet() {
