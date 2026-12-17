@@ -195,8 +195,9 @@ const K={nope:[26,26],ghost:[24,28],typing:[32,16,1],penguin:[20,24],snowman:[26
 function add(k,x,y){const[w,h,f]=K[k];S.obs.push({k,x,y:y??GY-h,w,h,fly:f,f:0})}
 function spawnObs(){
   const L=LV[S.lv],r=Math.random(),late=S.lvDist>1200||S.lv>0;
-  if(late&&r<.24){add(L.obs[2],W+20,Math.random()<.5?GY-98:GY-54)}
-  else if(r<.62)add(L.alt&&Math.random()<.6?L.alt:L.obs[0],W+20);
+  // Flyers: high ones pass overhead; low ones hit a standing runner. Half the low ones come stacked with two above them, too high to jump, so they must be ducked.
+  if(late&&r<.3){const k=L.obs[2];if(Math.random()<.65){add(k,W+20,GY-30-K[k][1]);if(Math.random()<.5){add(k,W+20,GY-98);add(k,W+20,GY-134)}}else add(k,W+20,GY-98)}
+  else if(r<.65)add(L.alt&&Math.random()<.6?L.alt:L.obs[0],W+20);
   else{add(L.obs[1],W+20);if(S.lv>=2&&Math.random()<.15)add(L.obs[0],W+20+K[L.obs[1]][0]+4)}
   S.spawn=(.85+Math.random()*.9)*Math.max(.6,380/S.speed)+.3;
 }
