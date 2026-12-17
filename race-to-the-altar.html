@@ -241,7 +241,7 @@ function update(dt){
   if(S.lvDist>=LEN&&!S.meet)S.meet={x:W+60};
   if(!S.meet){S.spawn-=dt;if(S.spawn<=0)spawnObs()}
   else{S.meet.x=Math.max(96,S.meet.x-dx);if(S.meet.x<=96&&S.p.ground){S.mode='meet';S.mt=1.2;S.obs=[];burst(96,GY-40,C.pinkL,20,300);jingle([784,988,1175]);return}}
-  S.getT-=dt;if(S.getT<=0&&!S.meet){const n=1+(Math.random()*3|0),y=GY-60-Math.random()*60;for(let i=0;i<n;i++)S.gets.push({x:W+20+i*28,y,w:16,h:16,g:LV[S.lv].scene==='app'&&Math.random()<.4});S.getT=1.4+Math.random()*2}
+  S.getT-=dt;if(S.getT<=0&&!S.meet){const n=1+(Math.random()*3|0),y=GY-60-Math.random()*60;for(let i=0;i<n;i++)S.gets.push({x:W+20+i*28,y,w:16,h:16});S.getT=1.4+Math.random()*2}
   for(const o of S.obs){o.x-=dx*(o.fly?1.12:o.k==='hubcap'?1.18:o.k==='bear'?1.1:o.k==='poodle'?1.12:1);o.f+=dt}
   S.obs=S.obs.filter(o=>o.x>-60);
   for(const g of S.gets)g.x-=dx;
@@ -562,8 +562,6 @@ function show(x){
   R(L-4,GY-12,w+8,12,'#5a3a26');R(L-4,GY-12,w+8,2,C.gold);for(let k=0;k<w;k+=24)R(L+k,GY-8,12,2,'#4a2e1c');
   camel(x+32,GY-12,0);camel(x+72,GY-12,1.7);
 }
-// Level 1 collectible: a green flag (the good kind)
-function greenflag(x,y){const w=(S.t*6|0)%2;R(x+3,y,2,16,'#3a3d48');R(x+1,y+15,6,1,'#3a3d48');R(x+5,y+1,9,3,'#2fae5a');R(x+5,y+4,11-w*2,3,'#2fae5a');R(x+5,y+7,8+w,2,'#1f8a44');R(x+6,y+2,3,1,'#7fe0a0')}
 function altar(x){const b=GY,c=C.olive;R(x,b-90,6,90,c);R(x+60,b-90,6,90,c);R(x+6,b-96,54,6,c);R(x+12,b-102,42,6,c);for(let k=0;k<9;k++)R(x+(k*8)%66,b-100+(k%3)*30,6,6,k%2?C.pinkL:C.white);R(x+70,b-30,14,30,C.white);R(x+72,b-36,10,6,C.pink)}
 
 function draw(){
@@ -579,7 +577,7 @@ function draw(){
   if(S.meet&&S.lv===1)show(Math.round(S.meet.x));
   if(S.meet&&S.lv===4)wellBack(Math.round(S.meet.x)-2,GY);
   if(S.meet&&S.lv===2)wreck(Math.round(S.meet.x)+104);
-  for(const it of S.gets){const b=(Math.sin(S.t*5+it.x*.05)*2)|0;L.rings?ring(it.x,it.y+b):it.g?greenflag(it.x,it.y+b):heart(it.x+1,it.y+2+b,C.pinkL)}
+  for(const it of S.gets){const b=(Math.sin(S.t*5+it.x*.05)*2)|0;L.rings?ring(it.x,it.y+b):heart(it.x+1,it.y+2+b,C.pinkL)}
   for(const o of S.obs)D[o.k](o);
   drawPeople();
   if(S.meet&&S.lv===4)wellFront(Math.round(S.meet.x)-2,GY);
