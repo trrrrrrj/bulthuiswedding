@@ -98,10 +98,18 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .levels li i{display:block;font-style:normal;font-size:13px;color:var(--pink);margin-top:auto;padding-top:6px}
 .levels li.done button{border-left-color:var(--pink)}
 .levels li.now button{outline:2px solid var(--gold);outline-offset:-2px}
+.levels .pick{display:block;margin:12px 0 0;width:100%;max-width:320px}
+.levels .pick[aria-expanded="true"]{border-color:var(--gold)}
+.levels .note{margin:14px 0 10px;padding:10px 12px;border-left:4px solid var(--gold);background:var(--navy);border-radius:6px;color:var(--ink);font-size:14px}
 </style>
 <section class="levels">
-  <h2>Pick a level</h2>
+  <h2>Start from Level 1</h2>
   <ol id="list"></ol>
+  <button type="button" class="pick" id="pickBtn" aria-expanded="false" aria-controls="more">Pick a level ▾</button>
+  <div id="more" hidden>
+    <p class="note">Picking an individual level means that you do not qualify for a high score.</p>
+    <ol id="list2"></ol>
+  </div>
 </section>
 
 <script>
@@ -121,10 +129,11 @@ const LV=[
  {n:'THE WEDDING',t:'The Adirondacks · fall 2027',scene:'mount',sky:['#0d1428','#1f2d55'],ground:'#3b4620',top:'#4b5a24',pat:'grass',obs:['log','rock','loon'],stars:1,rings:1}
 ];
 
-const list=document.getElementById('list');
-function renderList(cur){list.innerHTML=LV.map((l,i)=>`<li class="${i<cur?'done':''} ${i===cur?'now':''}"><button type="button" data-i="${i}"><b>Level ${i+1} · ${l.n}</b>${l.t}<i>▶ ${i%2?'Taylor runs to Sam':'Sam runs to Taylor'}</i></button></li>`).join('')}
+const list=document.getElementById('list'),list2=document.getElementById('list2'),pickBtn=document.getElementById('pickBtn'),more=document.getElementById('more');
+function renderList(cur){const card=(l,i)=>`<li class="${i<cur?'done':''} ${i===cur?'now':''}"><button type="button" data-i="${i}"><b>Level ${i+1} · ${l.n}</b>${l.t}<i>▶ ${i%2?'Taylor runs to Sam':'Sam runs to Taylor'}</i></button></li>`;list.innerHTML=card(LV[0],0);list2.innerHTML=LV.slice(1).map((l,k)=>card(l,k+1)).join('')}
 renderList(-1);
-list.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;startAt(+b.dataset.i);cv.scrollIntoView({behavior:'smooth',block:'center'})});
+pickBtn.addEventListener('click',()=>{const open=more.hidden;more.hidden=!open;pickBtn.setAttribute('aria-expanded',open);pickBtn.textContent=open?'Hide levels ▴':'Pick a level ▾'});
+document.querySelector('.levels').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;startAt(+b.dataset.i);cv.scrollIntoView({behavior:'smooth',block:'center'})});
 const lvN=document.getElementById('lvN'),lvT=document.getElementById('lvT');
 function showLevel(i){lvN.textContent='Level '+(i+1);lvT.textContent=LV[i].t}
 
@@ -256,21 +265,50 @@ function eiffel(ex,b){
   for(let i=0;i<60;i++){const h=hash(i,3)*205,w=60*Math.pow(1-h/215,1.8)+3,x=ex+(hash(i,4)*2-1)*w;if(h<58&&Math.abs(x-ex)<42*Math.sqrt(1-h/58))continue;if(hash(i,5)>.5)R(x,b-h,2,2,'#fffbe8')}
 }
 function castle(cx,b){
-  const wl='#dcd7ee',sh='#ada6cf',rf='#3f63b8',rd='#2c4890',g=C.gold;
-  const gl=ctx.createRadialGradient(cx,b-90,10,cx,b-90,170);gl.addColorStop(0,'rgba(190,170,255,.25)');gl.addColorStop(1,'rgba(190,170,255,0)');ctx.fillStyle=gl;ctx.fillRect(cx-170,b-260,340,280);
-  const spire=(x,y,w,h)=>{ctx.fillStyle=rf;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w/2,y);ctx.lineTo(x+w,y+h);ctx.fill();ctx.fillStyle=rd;ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w/2,y+h);ctx.fill();R(x-1,y+h,w+2,2,g);R(x+w/2-.5,y-7,1,7,g);R(x+w/2-1.5,y-9,3,3,g)};
-  const tower=(x,w,h,sp,win)=>{const y=b-h;R(x,y,w,h,wl);R(x+w*.6,y,w*.4,h,sh);for(let k=0;k<w;k+=4)R(x+k,y-3,2,3,wl);R(x-1,y,w+2,2,sh);if(win)for(let wy=y+10;wy<b-14;wy+=18){R(x+w/2-2,wy,4,6,(hash(Math.round(x-cx),Math.round(wy-b))>.3)?g:'#4b4a7a');R(x+w/2-2,wy-1,4,1,sh)}spire(x-2,y-sp,w+4,sp)};
-  tower(cx-96,16,66,30,1);tower(cx+80,16,66,30,1);
-  tower(cx-70,18,96,38,1);tower(cx+52,18,96,38,1);
-  tower(cx-44,14,128,40,1);tower(cx+30,14,128,40,1);
-  tower(cx-28,10,150,34,0);tower(cx+18,10,150,34,0);
-  tower(cx-16,32,176,0,1);
-  spire(cx-20,b-176-62,40,62);
-  R(cx-6,b-172,12,14,'#4b4a7a');R(cx-5,b-170,10,12,g);R(cx-1,b-170,2,12,'#c98f45');R(cx-5,b-165,10,2,'#c98f45');
-  R(cx-84,b-40,168,40,wl);R(cx+30,b-40,54,40,sh);for(let k=-84;k<84;k+=6)R(cx+k,b-44,3,4,wl);
-  R(cx-14,b-30,28,30,'#2b2a6b');R(cx-10,b-34,20,4,'#2b2a6b');R(cx-6,b-36,12,2,'#2b2a6b');R(cx-14,b-30,28,2,g);
-  for(const k of[-70,-50,40,60]){R(cx+k,b-28,5,8,g);R(cx+k,b-29,5,1,sh)}
-  for(const[k,c]of[[-88,C.pink],[88,C.pink],[-62,g],[61,g]]){const tx=cx+k,ty=b-(Math.abs(k)>70?96:134)-10;R(tx,ty,1,8,'#555');R(tx+1,ty,6,3,c)}
+  const wl='#eeeaf6',ws='#c9c2e0',st='#958daf',sd='#7a7396',rf='#3f63b8',rd='#2c4890',g=C.gold,dk='#2b2a6b',lit='#f6d27a';
+  const gl=ctx.createRadialGradient(cx,b-110,10,cx,b-110,190);gl.addColorStop(0,'rgba(190,170,255,.28)');gl.addColorStop(1,'rgba(190,170,255,0)');ctx.fillStyle=gl;ctx.fillRect(cx-190,b-280,380,300);
+  // slender cone roof with gold band and finial
+  const spire=(x,y,w,h)=>{ctx.fillStyle=rf;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w/2,y);ctx.lineTo(x+w,y+h);ctx.fill();ctx.fillStyle=rd;ctx.beginPath();ctx.moveTo(x+w/2,y);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w/2,y+h);ctx.fill();R(x-1,y+h,w+2,2,g);R(x+w*.25,y+h*.55,w*.5,1,g);R(x+w/2-.5,y-6,1,6,g);R(x+w/2-1.5,y-8,3,2,g)};
+  // turret: white shaft, shaded side, a lit window or two, gold-trimmed cone
+  const tur=(x,w,top,sp,wins=1)=>{const y=b-top;R(x,y,w,top-50,wl);R(x+w*.62,y,w*.38,top-50,ws);R(x-1,y,w+2,2,g);for(let k=0;k<wins;k++){const wy=y+8+k*16;if(wy<b-60){R(x+w/2-1.5,wy,3,6,lit);R(x+w/2-1.5,wy-1,3,1,ws)}}spire(x-2,y-sp,w+4,sp)};
+  // back cluster of turrets (asymmetric, like the real skyline)
+  tur(cx-74,10,112,30,2);tur(cx+64,10,106,28,2);
+  tur(cx-58,12,138,34,3);tur(cx+44,12,132,32,3);
+  tur(cx-40,10,158,32,3);tur(cx+30,10,152,30,3);
+  tur(cx-26,9,172,26,2);tur(cx+18,9,168,26,2);
+  // central tower with tall gothic windows and the big spire
+  R(cx-15,b-182,30,132,wl);R(cx+3,b-182,12,132,ws);R(cx-16,b-182,32,2,g);R(cx-16,b-128,32,2,g);
+  for(const wx of[-10,-2,6]){R(cx+wx,b-174,4,14,lit);R(cx+wx+1,b-176,2,2,lit)}
+  R(cx-7,b-120,14,18,dk);R(cx-6,b-119,12,16,lit);R(cx-1,b-119,2,16,'#c98f45');R(cx-6,b-112,12,2,'#c98f45');R(cx-5,b-122,10,2,dk);R(cx-3,b-124,6,2,dk);
+  spire(cx-17,b-182-50,34,50);
+  // little dormer turrets on the central spire
+  spire(cx-22,b-202,8,16);spire(cx+14,b-202,8,16);
+  // stone fortress base with battlements and brick lines
+  R(cx-120,b-52,240,52,st);R(cx+40,b-52,80,52,sd);for(let k=-120;k<120;k+=7)R(cx+k,b-56,4,4,st);
+  for(let y=b-44;y<b-2;y+=8)for(let k=-118+((y/8|0)%2)*6;k<114;k+=12)R(cx+k,y,8,1,sd);
+  // round bastions on the corners and flanking the gate, each with a small cone
+  const bast=(x,w,h,sp)=>{R(x,b-h,w,h,st);R(x+w*.6,b-h,w*.4,h,sd);for(let k=0;k<w;k+=4)R(x+k,b-h-3,2,3,st);R(x+w/2-1,b-h+10,3,5,lit);spire(x-1,b-h-3-sp,w+2,sp)};
+  bast(cx-128,20,70,20);bast(cx+108,20,70,20);bast(cx-36,18,78,22);bast(cx+18,18,78,22);
+  // archway through the castle, with gold trim
+  R(cx-16,b-40,32,40,dk);R(cx-13,b-44,26,4,dk);R(cx-9,b-47,18,3,dk);R(cx-16,b-41,2,41,g);R(cx+14,b-41,2,41,g);R(cx-13,b-45,26,1,g);
+  // moat and bridge (steady shimmer, no flicker)
+  R(cx-150,b,300,10,'#24407a');for(let k=-146;k<146;k+=18)R(cx+k+((k/18|0)%2)*6,b+4,8,1,'#5b7fc4');
+  R(cx-20,b,40,10,'#a89c8a');R(cx-20,b,40,2,'#c9bda8');R(cx-22,b-4,3,14,'#7d7262');R(cx+19,b-4,3,14,'#7d7262');
+}
+// Snow White-style wishing well: round stone wall, wooden posts, shingled roof, crank and bucket
+function well(x,b){
+  const st='#9a93ad',sd='#77708c',wd='#7a4f2e',wl='#553620',rf='#b8435f',rd='#8f2f48';
+  R(x-24,b-2,48,2,'rgba(0,0,0,.25)');
+  R(x-20,b-24,40,24,st);R(x+6,b-24,14,24,sd);R(x-22,b-27,44,4,'#b3acc6');R(x-22,b-24,44,1,sd);
+  for(let y=b-20;y<b;y+=6)for(let k=-18+((y/6|0)%2)*5;k<16;k+=10)R(x+k,y,7,1,sd);
+  R(x-16,b-26,32,2,'#1f3b6e');R(x-12,b-26,2,1,C.gold);R(x+5,b-26,2,1,C.gold);
+  R(x-19,b-56,4,30,wd);R(x+15,b-56,4,30,wd);R(x-19,b-56,1,30,'#9a6a40');R(x+15,b-56,1,30,'#9a6a40');
+  R(x-15,b-48,30,2,wl);R(x+19,b-49,5,2,wl);R(x+22,b-49,2,6,wl);
+  R(x-1,b-46,1,10,'#c9bda8');R(x-4,b-37,8,6,wd);R(x-4,b-37,8,1,C.gold);
+  ctx.fillStyle=rf;ctx.beginPath();ctx.moveTo(x-28,b-54);ctx.lineTo(x,b-74);ctx.lineTo(x+28,b-54);ctx.fill();
+  ctx.fillStyle=rd;ctx.beginPath();ctx.moveTo(x,b-74);ctx.lineTo(x+28,b-54);ctx.lineTo(x,b-54);ctx.fill();
+  for(let k=0;k<3;k++)R(x-22+k*3,b-58-k*4,44-k*6,1,rd);R(x-28,b-55,56,2,'#6d2238');R(x-1,b-78,2,5,C.gold);
+  for(const[fx,fc]of[[-26,C.pinkL],[-22,C.gold],[22,C.pinkL],[26,'#7fc8ff']]){R(x+fx,b-4,3,3,fc);R(x+fx+1,b-1,1,1,'#3d6b3a')}
 }
 function tri(x,y,w,h,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x+w/2,y);ctx.lineTo(x+w,y+h);ctx.fill()}
 function ridge(x,base,amp,seed){return base-amp*(.55*Math.sin(x*.006+seed)+.3*Math.sin(x*.017+seed*2)+.15*Math.sin(x*.041+seed*3))}
@@ -296,8 +334,10 @@ function scenery(L){
     each(.5,170,x=>{R(x,GY-84,3,84,'#3a3d55');R(x-8,GY-88,16,4,'#3a3d55');ctx.fillStyle='rgba(242,193,78,.12)';ctx.beginPath();ctx.moveTo(x-6,GY-84);ctx.lineTo(x+9,GY-84);ctx.lineTo(x+34,GY);ctx.lineTo(x-30,GY);ctx.fill();R(x-6,GY-84,15,3,C.gold)})}
   else if(s==='paris'){eiffel(450-S.ls*.025,GY-34);
     skyline(.2,62,36,66,5,'#4a3a5e','rgba(242,193,78,.6)','#2f2440')}
-  else if(s==='park'){for(const q of S.fx){ctx.globalAlpha=Math.min(1,q.l);R(q.x,q.y,2,2,q.c)}ctx.globalAlpha=1;castle(400-S.ls*.02,GY-18);
-    each(.5,120,x=>{R(x,GY-60,3,60,'#2a2d50');R(x-4,GY-66,11,8,C.gold);R(x+30,GY-16,40,16,'#3d6b3a');R(x+34,GY-20,32,4,'#4f8a4a')})}
+  else if(s==='park'){for(const q of S.fx){ctx.globalAlpha=Math.min(1,q.l);R(q.x,q.y,2,2,q.c)}ctx.globalAlpha=1;const cx=400-S.ls*.02;castle(cx,GY-24);
+    each(.5,120,x=>{R(x,GY-62,3,62,'#2a2d50');R(x-1,GY-6,5,6,'#2a2d50');R(x-7,GY-58,17,2,'#2a2d50');R(x-8,GY-68,6,9,C.gold);R(x+5,GY-68,6,9,C.gold);R(x-2,GY-74,6,10,C.gold);R(x-1,GY-77,4,3,'#2a2d50');
+      R(x+30,GY-12,40,12,'#3d6b3a');R(x+32,GY-15,36,3,'#4f8a4a');for(let k=0;k<6;k++)R(x+34+k*6,GY-16+(k%2)*3,3,3,k%3?C.pinkL:C.gold)});
+    well(cx-118,GY)}
   else{R(520,40,26,26,'#f6e9c8');R(516,44,34,18,'#f6e9c8');R(530,46,6,5,'#e3d3ad');mtn(.08,170,40,1.3,'#2c3c68');mtn(.18,200,34,4.1,'#1c294d');mtn(.32,228,20,7.7,'#141e3a');each(.5,56,(x,i)=>{const h=hash(i,9);pine(x+20,GY-4,2+h*1.6|0,h>.5?C.pineD:C.pine)})}
 }
 function groundDraw(L){
@@ -482,7 +522,7 @@ function hidePost(){pf.hidden=true}
 function offerPost(){
   if(!BOARD_URL)return;
   S.final=score();S.posted=false;pf.hidden=false;
-  if(S.from!==0){pMsg.textContent='Practice run. Retries and picked levels don\'t count: to post a score, pick Level 1 below and go as far as you can in one run.';pRow.hidden=true;return}
+  if(S.from!==0){pMsg.textContent='Practice run. Picking an individual level or retrying means you do not qualify for a high score. To post one, start from Level 1 and go as far as you can in one run.';pRow.hidden=true;return}
   if(S.final<=0){hidePost();return}
   pMsg.textContent='Score: '+S.final+'. Put it on the leaderboard?';pRow.hidden=false;pBtn.disabled=false;pBtn.textContent='Post score';
   try{pName.value=pName.value||localStorage.getItem('rtta-name')||''}catch(e){}
