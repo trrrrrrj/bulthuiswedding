@@ -327,7 +327,9 @@ $('shuffle').addEventListener('click', () => { if (done) build(); else { order.s
 $('peek').addEventListener('click', () => { peek = !peek; $('peek').setAttribute('aria-pressed', peek); dirty = true; });
 $('again').addEventListener('click', build);
 $('look').addEventListener('click', () => { $('win').hidden = true; confetti = []; });
-addEventListener('resize', layout);
+// The stage's size can change without a window resize (the header grows once its web fonts load,
+// or its buttons wrap), so watch the stage itself and keep the canvas matched to it.
+new ResizeObserver(() => { if (W) layout(); }).observe(stage);
 
 img = new Image();
 img.onload = () => { W = img.naturalWidth; H = img.naturalHeight; build(); loop(); };
