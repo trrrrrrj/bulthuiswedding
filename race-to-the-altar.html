@@ -173,7 +173,7 @@ function enterLevel(i){S.lv=i;S.lvDist=0;S.ls=0;S.meet=null;S.obs=[];S.gets=[];S
 
 /* input */
 let duckHeld=false;
-function startAt(i){reset();S.from=i;hidePost();enterLevel(i)}
+function startAt(i){if(BOARD_URL&&i===0)loadBoard();reset();S.from=i;hidePost();enterLevel(i)}
 function jump(){
   if(S.mode==='title'||(S.mode==='win'&&S.t>.8)){startAt(0);return}
   if(S.mode==='over'&&S.t>.8){startAt(0);return}
@@ -602,8 +602,9 @@ function draw(){
 
 /* leaderboard */
 const bd=document.getElementById('board'),topEl=document.getElementById('top'),pf=document.getElementById('post'),pMsg=document.getElementById('postMsg'),pRow=document.getElementById('postRow'),pName=document.getElementById('postName'),pBtn=document.getElementById('postBtn');
+let lastTop=null; // the board as last loaded, to tell whether a score would make the top 10
 function showTop(list){
-  topEl.textContent='';
+  lastTop=list||[];topEl.textContent='';
   if(!list||!list.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first!';topEl.append(li);return}
   list.forEach((e,i)=>{const li=document.createElement('li');for(const[c,t]of[['r',i+1],['n',e.name],['s',e.score],['l',e.level>=6?'Made it!':'Level '+e.level]]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.append(sp)}topEl.append(li)});
 }
@@ -612,7 +613,10 @@ function loadBoard(){fetch(BOARD_URL).then(r=>r.json()).then(d=>showTop(d.top)).
 function hidePost(){pf.hidden=true}
 function offerPost(){
   if(!BOARD_URL)return;
-  S.final=score();S.posted=false;pf.hidden=false;
+  S.final=score();S.posted=false;
+  // Only offer to post when the score would make the top 10 (if the board hasn't loaded, offer anyway)
+  if(lastTop&&lastTop.length>=10&&S.final<=lastTop[lastTop.length-1].score){hidePost();return}
+  pf.hidden=false;
   if(S.from!==0){pMsg.textContent='Practice run. Picking an individual level means you do not qualify for a high score. To post one, start from Level 1 and go as far as you can in one run.';pRow.hidden=true;return}
   if(S.final<=0){hidePost();return}
   pMsg.textContent='Score: '+S.final+'. Put it on the leaderboard?';pRow.hidden=false;pBtn.disabled=false;pBtn.textContent='Post score';
