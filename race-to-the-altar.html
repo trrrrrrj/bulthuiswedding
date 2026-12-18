@@ -176,7 +176,7 @@ let duckHeld=false;
 function startAt(i){reset();S.from=i;hidePost();enterLevel(i)}
 function jump(){
   if(S.mode==='title'||(S.mode==='win'&&S.t>.8)){startAt(0);return}
-  if(S.mode==='over'&&S.t>.8){startAt(S.lv);return}
+  if(S.mode==='over'&&S.t>.8){startAt(0);return}
   if(S.mode==='meet'){if(S.mt<=0&&!last0()){S.bonus+=200;enterLevel(S.lv+1)}return}
   if(S.mode==='pause'){S.mode=S.prev||'play';return}
   if((S.mode==='play'||S.mode==='intro')&&S.p.ground){S.p.vy=-760;S.p.ground=false;tone(380,.12,'square',.05,760)}
@@ -593,7 +593,7 @@ function draw(){
   const box=(y,h)=>{R(W/2-215,y,430,h,'rgba(13,20,40,.9)');R(W/2-215,y,430,4,C.pink);R(W/2-215,y+h-4,430,4,C.olive)};
   if(S.mode==='title'){box(66,136);txt('RACE TO THE',W/2,106,16,C.ink);txt('ALTAR',W/2,138,22,C.pinkL);if((S.t*2|0)%2===0)txt('PRESS SPACE OR TAP',W/2,180,10,C.gold);txt('OR PICK A LEVEL BELOW',W/2,200,8,C.ink);if(best)txt('BEST '+best,W/2,226,9,C.ink)}
   else if(S.mode==='intro'){const a=Math.min(1,S.it*2,(2.6-S.it)*4);ctx.globalAlpha=a;box(80,100);txt('LEVEL '+(S.lv+1),W/2,116,11,C.gold);txt(L.n,W/2,148,L.n.length>14?13:16,C.ink);txt(S.lv%2?'TAYLOR RUNS TO SAM':'SAM RUNS TO TAYLOR',W/2,166,8,C.pinkL);ctx.globalAlpha=1}
-  else if(S.mode==='over'){box(70,130);txt('COLD FEET!',W/2,106,18,C.pinkL);txt('LEVEL '+(S.lv+1)+' · '+L.n,W/2,134,8,C.ink);txt((S.newBest?'NEW BEST! ':'SCORE ')+sc,W/2,158,11,S.newBest?C.gold:C.ink);if(S.t>.8&&(S.t*2|0)%2===0)txt('TAP TO RETRY LEVEL '+(S.lv+1),W/2,186,9,C.gold)}
+  else if(S.mode==='over'){box(70,130);txt('COLD FEET!',W/2,106,18,C.pinkL);txt('LEVEL '+(S.lv+1)+' · '+L.n,W/2,134,8,C.ink);txt((S.newBest?'NEW BEST! ':'SCORE ')+sc,W/2,158,11,S.newBest?C.gold:C.ink);if(S.t>.8&&(S.t*2|0)%2===0)txt('TAP TO START OVER AT LEVEL 1',W/2,186,9,C.gold)}
   else if(S.mode==='win'){box(56,150);txt('YOU MADE IT!',W/2,94,18,C.gold);txt('TAYLOR & SAM',W/2,124,12,C.pinkL);txt('SEE YOU IN FALL 2027',W/2,148,9,C.ink);txt((S.newBest?'NEW BEST! ':'SCORE ')+sc,W/2,172,10,S.newBest?C.gold:C.ink);if(S.t>.8&&(S.t*2|0)%2===0)txt('TAP TO PLAY AGAIN',W/2,196,8,C.gold)}
   else if(S.mode==='meet'&&S.mt<=0&&!last0()){box(60,96);txt('LEVEL '+(S.lv+1)+' CLEAR!',W/2,96,14,C.gold);if((S.t*2|0)%2===0)txt('PRESS SPACE OR TAP',W/2,128,9,C.ink)}
   else if(S.mode==='pause'){box(100,60);txt('PAUSED',W/2,138,16,C.ink)}
@@ -613,7 +613,7 @@ function hidePost(){pf.hidden=true}
 function offerPost(){
   if(!BOARD_URL)return;
   S.final=score();S.posted=false;pf.hidden=false;
-  if(S.from!==0){pMsg.textContent='Practice run. Picking an individual level or retrying means you do not qualify for a high score. To post one, start from Level 1 and go as far as you can in one run.';pRow.hidden=true;return}
+  if(S.from!==0){pMsg.textContent='Practice run. Picking an individual level means you do not qualify for a high score. To post one, start from Level 1 and go as far as you can in one run.';pRow.hidden=true;return}
   if(S.final<=0){hidePost();return}
   pMsg.textContent='Score: '+S.final+'. Put it on the leaderboard?';pRow.hidden=false;pBtn.disabled=false;pBtn.textContent='Post score';
   try{pName.value=pName.value||localStorage.getItem('rtta-name')||''}catch(e){}
