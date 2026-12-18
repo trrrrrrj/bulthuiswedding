@@ -34,6 +34,27 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .card p{margin:0 0 6px;color:var(--sage)}
 .card .best{font-size:.85rem;color:var(--dim);margin-bottom:18px}
 .card .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.post{margin:4px 0 16px;text-align:left}
+.post[hidden]{display:none}
+.post p{margin:0 0 8px;font-size:.9rem;color:var(--sage);text-align:center}
+.post .row{display:flex;gap:8px}
+.post .row[hidden]{display:none}
+.post input{flex:1;min-height:40px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid rgba(233,207,214,.4);border-radius:2px;padding:0 10px}
+.post input:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
+.lb{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,15,32,.6);padding:16px;z-index:2}
+.lb[hidden]{display:none}
+.lb .card{width:100%;max-width:400px;max-height:100%;overflow:auto;text-align:left}
+.lb h2{text-align:center;font-size:2rem}
+.lb .sizes{display:flex;gap:6px;justify-content:center;margin:4px 0 14px}
+.lb ol{list-style:none;margin:0 0 18px;padding:0;border-top:1px solid rgba(233,207,214,.15)}
+.lb li{display:grid;grid-template-columns:2.2em 1fr auto;gap:8px;align-items:baseline;padding:8px 4px;border-bottom:1px solid rgba(233,207,214,.15)}
+.lb li .r{color:var(--dim);font-variant-numeric:tabular-nums}
+.lb li:first-child .r{color:var(--blush)}
+.lb li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb li .s{font-variant-numeric:tabular-nums;color:var(--ink)}
+.lb li.me{background:rgba(156,61,92,.25)}
+.lb li.empty{display:block;color:var(--dim);text-align:center}
+.lb .row{display:flex;justify-content:center}
 .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:max-content;max-width:calc(100% - 24px);margin:0;padding:6px 14px;border-radius:20px;background:rgba(15,23,48,.85);text-align:center;font-size:.82rem;color:var(--dim);pointer-events:none;transition:opacity .6s}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -49,6 +70,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
     <span class="sep" aria-hidden="true"></span>
     <button type="button" id="peek" aria-pressed="false">Peek</button>
     <button type="button" id="shuffle">Shuffle</button>
+    <button type="button" id="scores" aria-haspopup="dialog" hidden>Leaderboard</button>
   </div>
 </header>
 <div id="stage">
@@ -59,10 +81,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
       <h2 id="winT">A perfect <i>match</i></h2>
       <p id="winMsg"></p>
       <p class="best" id="winBest"></p>
+      <form class="post" id="post" hidden>
+        <p id="postMsg">Put your time on the leaderboard?</p>
+        <div class="row" id="postRow">
+          <input id="postName" maxlength="16" placeholder="Your name" autocomplete="nickname" aria-label="Your name for the leaderboard">
+          <button type="submit" id="postBtn">Post time</button>
+        </div>
+      </form>
       <div class="row">
         <button type="button" class="primary" id="again">Play again</button>
         <button type="button" id="look">Admire it</button>
       </div>
+    </div>
+  </div>
+  <div class="lb" id="lb" hidden>
+    <div class="card" role="dialog" aria-labelledby="lbT">
+      <h2 id="lbT">Fastest <i>times</i></h2>
+      <div class="sizes" role="group" aria-label="Puzzle size">
+        <button type="button" data-lb="12">12</button>
+        <button type="button" data-lb="24">24</button>
+        <button type="button" data-lb="54">54</button>
+      </div>
+      <ol id="top"><li class="empty">Loading times…</li></ol>
+      <div class="row"><button type="button" class="primary" id="lbClose">Close</button></div>
     </div>
   </div>
 </div>
@@ -301,6 +342,7 @@ function win(){
   if (record) localStorage.setItem(key, elapsed.toFixed(1));
   $('winMsg').textContent = `${size} pieces in ${fmt(elapsed)}.`;
   $('winBest').textContent = record ? (prev ? `A new personal best (was ${fmt(prev)}).` : 'Your first finish at this size.') : `Your best: ${fmt(prev)}.`;
+  offerPost();
   if (!reduced){
     const cols = ['#e9cfd6','#9c3d5c','#f7f2e8','#d9dcc6','#c97a93'];
     for (let i=0;i<140;i++) confetti.push({x:view.w/2 + (Math.random()-.5)*view.w*.6, y:view.h*.35 + (Math.random()-.5)*60,
@@ -327,6 +369,70 @@ $('shuffle').addEventListener('click', () => { if (done) build(); else { order.s
 $('peek').addEventListener('click', () => { peek = !peek; $('peek').setAttribute('aria-pressed', peek); dirty = true; });
 $('again').addEventListener('click', build);
 $('look').addEventListener('click', () => { $('win').hidden = true; confetti = []; });
+// ---------- leaderboard ----------
+// Same Google Apps Script web app as Race to the Altar (see tools/README.md). Empty = no leaderboard.
+const BOARD_URL = 'https://script.google.com/macros/s/AKfycbxUQO1GbchnzD8IP3zrv_TurwOjeQYpj5SN0Ig765N05IWHCoX9Iec8h67CrJpbq5gP/exec';
+let lbSize = size, posted = null, lbReq = 0;
+function showTop(list, pieces){
+  if (pieces !== lbSize) return;
+  const ol = $('top'); ol.textContent = '';
+  const li = (cls, text) => { const el = document.createElement('li'); if (cls) el.className = cls; if (text) el.textContent = text; ol.append(el); return el; };
+  if (!list || !list.length){ li('empty', 'No times yet. Be the first!'); return; }
+  let marked = false;
+  list.forEach((e, i) => {
+    const mine = !marked && posted && posted.pieces === pieces && e.name === posted.name && Math.abs(e.seconds - posted.seconds) < .05;
+    if (mine) marked = true;
+    const el = li(mine ? 'me' : '');
+    for (const [c, t] of [['r', i + 1], ['n', e.name], ['s', fmt(e.seconds)]]){
+      const sp = document.createElement('span'); sp.className = c; sp.textContent = t; el.append(sp);
+    }
+  });
+}
+function lbFail(){ const ol = $('top'); if (!ol.querySelector('.n')){ ol.textContent = ''; const el = document.createElement('li'); el.className = 'empty'; el.textContent = "Couldn't load times right now."; ol.append(el); } }
+function loadTop(pieces){
+  lbSize = pieces; const req = ++lbReq;
+  document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lb === pieces));
+  $('lbT').innerHTML = `Fastest <i>${pieces}</i> pieces`;
+  $('top').innerHTML = '<li class="empty">Loading times…</li>';
+  fetch(`${BOARD_URL}?game=puzzle&pieces=${pieces}`).then(r => r.json())
+    // An older deployment of the script ignores game=puzzle and returns race scores; treat that as unavailable.
+    .then(d => { if (req === lbReq){ if (!d.ok || (d.top || []).some(e => !('seconds' in e))) throw d; showTop(d.top, pieces); } })
+    .catch(() => { if (req === lbReq) lbFail(); });
+}
+function openBoard(pieces){ $('win').hidden = true; $('lb').hidden = false; loadTop(pieces); $('lbClose').focus(); }
+function offerPost(){
+  if (!BOARD_URL) return;
+  $('post').hidden = false; $('postRow').hidden = false;
+  $('postMsg').textContent = 'Put your time on the leaderboard?';
+  $('postBtn').disabled = false; $('postBtn').textContent = 'Post time';
+  try { $('postName').value = $('postName').value || localStorage.getItem('ts-puzzle-name') || localStorage.getItem('rtta-name') || ''; } catch {}
+  $('post').dataset.sent = '';
+}
+$('post').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('postName').value.trim();
+  if (!name){ $('postName').focus(); return; }
+  if ($('post').dataset.sent) return;
+  $('post').dataset.sent = '1';
+  try { localStorage.setItem('ts-puzzle-name', name); } catch {}
+  const entry = {game:'puzzle', name, seconds:Math.round(elapsed*10)/10, pieces:size};
+  $('postBtn').disabled = true; $('postBtn').textContent = 'Posting…';
+  fetch(BOARD_URL, {method:'POST', body:JSON.stringify(entry)}).then(r => r.json()).then(d => {
+    if (!d.ok) throw d;
+    posted = {name: name.replace(/\s+/g, ' ').slice(0, 16), seconds: entry.seconds, pieces: entry.pieces};
+    $('postRow').hidden = true; $('postMsg').textContent = 'Posted!';
+    openBoard(entry.pieces); showTop(d.top, entry.pieces); lbReq++;
+  }).catch(() => {
+    $('post').dataset.sent = ''; $('postBtn').disabled = false; $('postBtn').textContent = 'Try again';
+    $('postMsg').textContent = "That didn't go through. Check your connection and try again.";
+  });
+});
+document.querySelectorAll('[data-lb]').forEach(b => b.addEventListener('click', () => loadTop(+b.dataset.lb)));
+$('scores').addEventListener('click', () => openBoard(size));
+$('lbClose').addEventListener('click', () => { $('lb').hidden = true; if (done) $('win').hidden = false; });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lb').hidden) $('lbClose').click(); });
+if (BOARD_URL) $('scores').hidden = false;
+
 // The stage's size can change without a window resize (the header grows once its web fonts load,
 // or its buttons wrap), so watch the stage itself and keep the canvas matched to it.
 new ResizeObserver(() => { if (W) layout(); }).observe(stage);
