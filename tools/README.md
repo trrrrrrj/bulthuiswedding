@@ -16,10 +16,11 @@ If `private/site.html` is missing (new computer), recreate it:
 
     .venv/bin/python tools/lock.py unlock
 
-# Race to the Altar leaderboard
+# Leaderboards (Race to the Altar and the puzzle)
 
-`race-to-the-altar.html` is public (not locked). Its leaderboard lives in a
-Google Sheet you own; `tools/leaderboard.gs` is the script that runs it.
+`race-to-the-altar.html` and `puzzle.html` are public (not locked). Their
+leaderboards live in one Google Sheet you own; `tools/leaderboard.gs` is the
+script that runs both.
 
 One-time setup:
 
@@ -32,13 +33,15 @@ One-time setup:
    - Who has access: **Anyone**
 4. Click **Deploy** and allow the permissions Google asks for (it needs to
    edit this one Sheet).
-5. Copy the **Web app URL** (ends in `/exec`) and paste it into
-   `race-to-the-altar.html` as `const BOARD_URL='...'`.
+5. Copy the **Web app URL** (ends in `/exec`) and paste it into both
+   `race-to-the-altar.html` and `puzzle.html` as `BOARD_URL`.
 
-The "Scores" tab appears with the first posted score.
+The "Scores" tab (race) and "Puzzle" tab appear with the first posted entry.
 
-Moderating: delete a row in the "Scores" tab to remove a name or score.
-The board shows the top 10 scores; the same name can appear more than once.
+Moderating: delete a row in the "Scores" or "Puzzle" tab to remove a name or
+score. The race board shows the top 10 scores; the puzzle board shows the 10
+fastest times for each size (12, 24 and 54 pieces). On both, the same name
+can appear more than once.
 
 If you change `leaderboard.gs` later, use **Deploy → Manage deployments →
 Edit → Version: New version** so the URL stays the same.
