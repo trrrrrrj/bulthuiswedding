@@ -41,7 +41,9 @@ The "Scores" tab (race) and "Puzzle" tab appear with the first posted entry.
 Moderating: delete a row in the "Scores" or "Puzzle" tab to remove a name or
 score. The race board shows the top 10 scores; the puzzle board shows the 10
 fastest times for each level (level 1 is 12 pieces, level 2 is 24, level 3
-is 48). On both, the same name can appear more than once. Puzzle rows with an
+is 48). The race board can list the same name more than once; the puzzle
+board lists each person once, with their fastest time (names match ignoring
+capitals and extra spaces). Every time is still saved in the Sheet. Puzzle rows with an
 empty Level are from before levels existed and don't show on any level.
 
 If you change `leaderboard.gs` later, use **Deploy → Manage deployments →

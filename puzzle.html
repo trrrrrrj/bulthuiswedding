@@ -396,7 +396,8 @@ function showTop(list, lvl){
   if (!list || !list.length){ li('empty', 'No times yet. Be the first!'); return; }
   let marked = false;
   list.forEach((e, i) => {
-    const mine = !marked && posted && posted.level === lvl && e.name === posted.name && Math.abs(e.seconds - posted.seconds) < .05;
+    // Each person is listed once, so highlight their row even when it holds an earlier, faster time.
+    const mine = !marked && posted && posted.level === lvl && e.name.toLowerCase().replace(/\s+/g, ' ') === posted.name.toLowerCase();
     if (mine) marked = true;
     const el = li(mine ? 'me' : '');
     for (const [c, t] of [['r', i + 1], ['n', e.name], ['s', fmt(e.seconds)]]){
@@ -436,7 +437,10 @@ $('post').addEventListener('submit', e => {
   fetch(BOARD_URL, {method:'POST', body:JSON.stringify(entry)}).then(r => r.json()).then(d => {
     if (!d.ok) throw d;
     posted = {name: name.replace(/\s+/g, ' ').slice(0, 16), seconds: entry.seconds, pieces: entry.pieces, level: entry.level};
-    $('postRow').hidden = true; $('postMsg').textContent = 'Posted!';
+    $('postRow').hidden = true;
+    const key = n => n.toLowerCase().replace(/\s+/g, ' ');
+    const better = (d.top || []).some(e => key(e.name) === key(posted.name) && e.seconds < posted.seconds - .05);
+    $('postMsg').textContent = better ? 'Posted! Your faster time stays on the board.' : 'Posted!';
     openBoard(entry.level);
     if ((d.top || []).every(e => e.level === entry.level)){ showTop(d.top, entry.level); lbReq++; }
   }).catch(() => {

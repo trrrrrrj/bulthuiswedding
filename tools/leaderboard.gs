@@ -8,7 +8,8 @@
  * Each puzzle level has its own piece count (LEVEL_PIECES). Rows from before levels existed have
  * no Level; they don't show on any level's board.
  * To remove a rude name or a fake score, delete its row in the Sheet.
- * Both boards list the top 10 entries; the same name can appear more than once.
+ * Both list the top 10. On the race board the same name can appear more than once; the puzzle
+ * board shows each person once, with their fastest time (names match ignoring case and spaces).
  */
 const TOP = 10;
 
@@ -62,7 +63,7 @@ function raceTop_() {
 }
 
 // Puzzle: fastest times for one level (or, when level is 0, for one size across every level),
-// quickest first. The same name can appear more than once.
+// quickest first. Each person appears once, with their best time.
 function puzzleTop_(pieces, level) {
   const rows = puzzleSheet_().getDataRange().getValues().slice(1);
   const all = [];
@@ -71,7 +72,12 @@ function puzzleTop_(pieces, level) {
     if (!n || !isFinite(s) || s <= 0 || Number(size) !== pieces || (level && l !== level)) continue;
     all.push({ name: n, seconds: s, pieces, level: l });
   }
-  return all.sort((a, b) => a.seconds - b.seconds).slice(0, TOP);
+  const seen = {};
+  return all.sort((a, b) => a.seconds - b.seconds).filter(e => {
+    const key = e.name.toLowerCase().replace(/\s+/g, ' ');
+    if (seen[key]) return false;
+    return (seen[key] = true);
+  }).slice(0, TOP);
 }
 
 // A size some level or older page used, or 0.
