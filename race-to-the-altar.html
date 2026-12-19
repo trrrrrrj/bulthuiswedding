@@ -36,6 +36,9 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .btns{display:flex;gap:8px}
 .touch{display:none;gap:10px;margin-top:10px}
 .touch button{flex:1;min-height:64px;font-size:12px}
+.touch button::after{content:attr(aria-label)}
+.frame canvas,.frame .touch,.frame .btns{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.touch button,.btns button{touch-action:manipulation}
 @media (pointer:coarse){.touch{display:flex}}
 </style>
 <header>
@@ -47,8 +50,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <canvas id="game" aria-label="Race to the Altar game. Press space or tap to start and jump; press down to duck."></canvas>
     <div class="now" aria-live="polite"><b id="lvN">Level 1</b><span id="lvT">It's a match</span></div>
     <div class="touch">
-      <button id="tJump" type="button">Jump</button>
-      <button id="tDuck" type="button">Duck</button>
+      <button id="tJump" type="button" aria-label="Jump"></button>
+      <button id="tDuck" type="button" aria-label="Duck"></button>
     </div>
     <div class="bar">
       <p class="keys"><b>Space / ↑ / tap</b> jump · <b>↓ / swipe down</b> duck · <b>P</b> pause</p>
@@ -198,6 +201,7 @@ const tD=document.getElementById('tDuck');
 document.getElementById('tJump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 tD.addEventListener('pointerdown',e=>{e.preventDefault();duck(true)});
 for(const ev of['pointerup','pointerleave','pointercancel'])tD.addEventListener(ev,()=>duck(false));
+for(const el of document.querySelectorAll('#game,.touch'))el.addEventListener('contextmenu',e=>e.preventDefault());
 const mb=document.getElementById('mute');
 mb.addEventListener('click',()=>{muted=!muted;mb.textContent=muted?'Sound off':'Sound on';mb.setAttribute('aria-pressed',muted)});
 document.getElementById('pause').addEventListener('click',pause);
