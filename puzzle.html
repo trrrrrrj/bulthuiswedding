@@ -24,9 +24,16 @@ button{font:inherit;font-size:.72rem;letter-spacing:.18em;text-transform:upperca
 button:hover{border-color:var(--blush)}
 button[aria-pressed=true],button.primary{background:var(--rose);border-color:var(--rose)}
 button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
-.photo{padding:3px;min-width:40px;line-height:0}
-.photo img{width:26px;height:39px;object-fit:cover;border-radius:1px;display:block}
-.photo[aria-pressed=true]{background:transparent;border-color:var(--blush);box-shadow:0 0 0 1px var(--blush)}
+.lvl{position:relative;padding:3px;min-width:40px;line-height:0}
+.lvl img{width:26px;height:39px;object-fit:cover;border-radius:1px;display:block}
+.lvl .num{position:absolute;right:-6px;top:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--bg);border:1px solid rgba(233,207,214,.5);font-size:.66rem;line-height:16px;letter-spacing:0;text-align:center}
+.lvl[aria-pressed=true]{background:transparent;border-color:var(--blush);box-shadow:0 0 0 1px var(--blush)}
+.lvl[aria-pressed=true] .num{background:var(--rose);border-color:var(--rose)}
+.lvl:disabled{cursor:not-allowed;opacity:.55}
+.lvl:disabled img{filter:blur(3px) grayscale(1)}
+.lvl:disabled .num::before{content:"🔒";font-size:.6rem}
+.lvl:disabled .num span{display:none}
+.lb .sizes+.sizes{margin-top:-6px}
 .sep{width:1px;height:24px;background:rgba(233,207,214,.25);margin:0 4px}
 #stage{position:relative;flex:1;background:radial-gradient(ellipse at 50% 45%,#34416f 0%,#232d52 70%)}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -66,13 +73,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 <body>
 <header>
   <h1><a href="./" title="Back to the wedding site">Taylor <i>&amp;</i> Sam</a></h1>
-  <div class="stats" aria-live="polite"><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00</b></span></div>
+  <div class="stats" aria-live="polite"><span>Level <b id="lvlNow">1 / 3</b></span><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00</b></span></div>
   <div class="ctrls">
-    <div class="ctrls" role="group" aria-label="Photo">
-      <button type="button" class="photo" data-photo="0" aria-label="Photo: the proposal at night"><img src="img/puzzle-proposal.jpg" alt=""></button>
-      <button type="button" class="photo" data-photo="1" aria-label="Photo: by the castle"><img src="img/puzzle-castle.jpg" alt=""></button>
-      <button type="button" class="photo" data-photo="2" aria-label="Photo: silhouette under the arch"><img src="img/puzzle-silhouette.jpg" alt=""></button>
-    </div>
+    <div class="ctrls" role="group" aria-label="Level" id="levels"></div>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" data-n="12">12</button>
     <button type="button" data-n="24">24</button>
@@ -89,6 +92,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   <div class="win" id="win" hidden>
     <div class="card" role="dialog" aria-labelledby="winT">
       <h2 id="winT">A perfect <i>match</i></h2>
+      <p id="winLvl"></p>
       <p id="winMsg"></p>
       <p class="best" id="winBest"></p>
       <form class="post" id="post" hidden>
@@ -99,7 +103,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
         </div>
       </form>
       <div class="row">
-        <button type="button" class="primary" id="again">Play again</button>
+        <button type="button" class="primary" id="next" hidden>Next level</button>
+        <button type="button" id="again">Play again</button>
         <button type="button" id="look">Admire it</button>
       </div>
     </div>
@@ -107,6 +112,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   <div class="lb" id="lb" hidden>
     <div class="card" role="dialog" aria-labelledby="lbT">
       <h2 id="lbT">Fastest <i>times</i></h2>
+      <div class="sizes" role="group" aria-label="Level" id="lbLevels"></div>
       <div class="sizes" role="group" aria-label="Puzzle size">
         <button type="button" data-lb="12">12</button>
         <button type="button" data-lb="24">24</button>
@@ -119,9 +125,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 </div>
 <script>
 (() => {
-const PHOTOS = ['img/puzzle-proposal.jpg', 'img/puzzle-castle.jpg', 'img/puzzle-silhouette.jpg'];
-let photo = +(localStorage.getItem('ts-puzzle-photo') || 0);
-if (!(photo >= 0 && photo < PHOTOS.length)) photo = 0;
+// Each photo is a level; a level unlocks once the one before it is finished (at any size).
+const LEVELS = [
+  {src:'img/puzzle-castle.jpg', name:'By the castle'},
+  {src:'img/puzzle-silhouette.jpg', name:'Under the arch'},
+  {src:'img/puzzle-proposal.jpg', name:'The proposal'},
+];
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch {} };
+let unlocked = Math.min(LEVELS.length, Math.max(1, +store('ts-puzzle-unlocked') || 1)); // highest playable level
+let level = Math.min(unlocked, Math.max(1, +store('ts-puzzle-level') || 1));
 const GRIDS = {12:[3,4], 24:[4,6], 54:[6,9]};
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 const stage = document.getElementById('stage');
@@ -349,9 +361,14 @@ function stats(){
 function win(){
   done = true; clearInterval(timer); elapsed = (performance.now() - started)/1000;
   $('time').textContent = fmt(elapsed);
-  const key = 'ts-puzzle-best-' + size, prev = +localStorage.getItem(key) || 0;
+  const key = `ts-puzzle-best-${level}-${size}`, prev = +localStorage.getItem(key) || 0;
   const record = !prev || elapsed < prev;
   if (record) localStorage.setItem(key, elapsed.toFixed(1));
+  const last = level === LEVELS.length, newly = !last && unlocked === level;
+  if (newly){ unlocked = level + 1; store('ts-puzzle-unlocked', unlocked); renderLevels(); }
+  $('winT').innerHTML = last ? 'Happily <i>ever after</i>' : 'A perfect <i>match</i>';
+  $('winLvl').textContent = last ? `Level ${level} done. You've finished every level!` : `Level ${level} done.${newly ? ` Level ${level + 1} is unlocked.` : ''}`;
+  $('next').hidden = last; $('again').classList.toggle('primary', last);
   $('winMsg').textContent = `${size} pieces in ${fmt(elapsed)}.`;
   $('winBest').textContent = record ? (prev ? `A new personal best (was ${fmt(prev)}).` : 'Your first finish at this size.') : `Your best: ${fmt(prev)}.`;
   offerPost();
@@ -361,7 +378,7 @@ function win(){
       vx:(Math.random()-.5)*7, vy:-Math.random()*7 - 2, a:Math.random()*6, va:(Math.random()-.5)*.15,
       sz:6 + Math.random()*8, life:1 + Math.random()*.8, col:cols[i%cols.length]});
   }
-  setTimeout(() => { $('win').hidden = false; $('again').focus(); }, reduced ? 0 : 900);
+  setTimeout(() => { $('win').hidden = false; (last ? $('again') : $('next')).focus(); }, reduced ? 0 : 900);
 }
 let actx;
 function click(){ // little wooden "tock" when a piece lands
@@ -380,19 +397,20 @@ document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', (
 $('shuffle').addEventListener('click', () => { if (done) build(); else { order.sort(() => Math.random() - .5); scatter(); } });
 $('peek').addEventListener('click', () => { peek = !peek; $('peek').setAttribute('aria-pressed', peek); dirty = true; });
 $('again').addEventListener('click', build);
+$('next').addEventListener('click', () => loadLevel(level + 1));
 $('look').addEventListener('click', () => { $('win').hidden = true; confetti = []; });
 // ---------- leaderboard ----------
 // Same Google Apps Script web app as Race to the Altar (see tools/README.md). Empty = no leaderboard.
 const BOARD_URL = 'https://script.google.com/macros/s/AKfycbxUQO1GbchnzD8IP3zrv_TurwOjeQYpj5SN0Ig765N05IWHCoX9Iec8h67CrJpbq5gP/exec';
-let lbSize = size, posted = null, lbReq = 0;
-function showTop(list, pieces){
-  if (pieces !== lbSize) return;
+let lbSize = size, lbLevel = level, posted = null, lbReq = 0;
+function showTop(list, lvl, pieces){
+  if (pieces !== lbSize || lvl !== lbLevel) return;
   const ol = $('top'); ol.textContent = '';
   const li = (cls, text) => { const el = document.createElement('li'); if (cls) el.className = cls; if (text) el.textContent = text; ol.append(el); return el; };
   if (!list || !list.length){ li('empty', 'No times yet. Be the first!'); return; }
   let marked = false;
   list.forEach((e, i) => {
-    const mine = !marked && posted && posted.pieces === pieces && e.name === posted.name && Math.abs(e.seconds - posted.seconds) < .05;
+    const mine = !marked && posted && posted.pieces === pieces && posted.level === lvl && e.name === posted.name && Math.abs(e.seconds - posted.seconds) < .05;
     if (mine) marked = true;
     const el = li(mine ? 'me' : '');
     for (const [c, t] of [['r', i + 1], ['n', e.name], ['s', fmt(e.seconds)]]){
@@ -401,17 +419,18 @@ function showTop(list, pieces){
   });
 }
 function lbFail(){ const ol = $('top'); if (!ol.querySelector('.n')){ ol.textContent = ''; const el = document.createElement('li'); el.className = 'empty'; el.textContent = "Couldn't load times right now."; ol.append(el); } }
-function loadTop(pieces){
-  lbSize = pieces; const req = ++lbReq;
+function loadTop(lvl, pieces){
+  lbLevel = lvl; lbSize = pieces; const req = ++lbReq;
   document.querySelectorAll('[data-lb]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lb === pieces));
+  document.querySelectorAll('[data-lblvl]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.lblvl === lvl));
   $('lbT').innerHTML = `Fastest <i>${pieces}</i> pieces`;
   $('top').innerHTML = '<li class="empty">Loading times…</li>';
-  fetch(`${BOARD_URL}?game=puzzle&pieces=${pieces}`).then(r => r.json())
-    // An older deployment of the script ignores game=puzzle and returns race scores; treat that as unavailable.
-    .then(d => { if (req === lbReq){ if (!d.ok || (d.top || []).some(e => !('seconds' in e))) throw d; showTop(d.top, pieces); } })
+  fetch(`${BOARD_URL}?game=puzzle&level=${lvl}&pieces=${pieces}`).then(r => r.json())
+    // An older deployment of the script ignores game=puzzle (race scores, no seconds) or level (entries without a level); treat both as unavailable.
+    .then(d => { if (req === lbReq){ if (!d.ok || (d.top || []).some(e => !('seconds' in e) || e.level !== lvl)) throw d; showTop(d.top, lvl, pieces); } })
     .catch(() => { if (req === lbReq) lbFail(); });
 }
-function openBoard(pieces){ $('win').hidden = true; $('lb').hidden = false; loadTop(pieces); $('lbClose').focus(); }
+function openBoard(lvl, pieces){ $('win').hidden = true; $('lb').hidden = false; loadTop(lvl, pieces); $('lbClose').focus(); }
 function offerPost(){
   if (!BOARD_URL) return;
   $('post').hidden = false; $('postRow').hidden = false;
@@ -427,20 +446,21 @@ $('post').addEventListener('submit', e => {
   if ($('post').dataset.sent) return;
   $('post').dataset.sent = '1';
   try { localStorage.setItem('ts-puzzle-name', name); } catch {}
-  const entry = {game:'puzzle', name, seconds:Math.round(elapsed*10)/10, pieces:size};
+  const entry = {game:'puzzle', name, seconds:Math.round(elapsed*10)/10, pieces:size, level};
   $('postBtn').disabled = true; $('postBtn').textContent = 'Posting…';
   fetch(BOARD_URL, {method:'POST', body:JSON.stringify(entry)}).then(r => r.json()).then(d => {
     if (!d.ok) throw d;
-    posted = {name: name.replace(/\s+/g, ' ').slice(0, 16), seconds: entry.seconds, pieces: entry.pieces};
+    posted = {name: name.replace(/\s+/g, ' ').slice(0, 16), seconds: entry.seconds, pieces: entry.pieces, level: entry.level};
     $('postRow').hidden = true; $('postMsg').textContent = 'Posted!';
-    openBoard(entry.pieces); showTop(d.top, entry.pieces); lbReq++;
+    openBoard(entry.level, entry.pieces);
+    if ((d.top || []).every(e => e.level === entry.level)){ showTop(d.top, entry.level, entry.pieces); lbReq++; }
   }).catch(() => {
     $('post').dataset.sent = ''; $('postBtn').disabled = false; $('postBtn').textContent = 'Try again';
     $('postMsg').textContent = "That didn't go through. Check your connection and try again.";
   });
 });
-document.querySelectorAll('[data-lb]').forEach(b => b.addEventListener('click', () => loadTop(+b.dataset.lb)));
-$('scores').addEventListener('click', () => openBoard(size));
+document.querySelectorAll('[data-lb]').forEach(b => b.addEventListener('click', () => loadTop(lbLevel, +b.dataset.lb)));
+$('scores').addEventListener('click', () => openBoard(level, size));
 $('lbClose').addEventListener('click', () => { $('lb').hidden = true; if (done) $('win').hidden = false; });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('lb').hidden) $('lbClose').click(); });
 if (BOARD_URL) $('scores').hidden = false;
@@ -449,21 +469,39 @@ if (BOARD_URL) $('scores').hidden = false;
 // or its buttons wrap), so watch the stage itself and keep the canvas matched to it.
 new ResizeObserver(() => { if (W) layout(); }).observe(stage);
 
-function loadPhoto(i){
-  photo = i; try { localStorage.setItem('ts-puzzle-photo', i); } catch {}
-  document.querySelectorAll('[data-photo]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.photo === i));
+// Level buttons: the header's (thumbnails) and the leaderboard's (numbers).
+LEVELS.forEach((L, i) => {
+  const n = i + 1, b = document.createElement('button');
+  b.type = 'button'; b.className = 'lvl'; b.dataset.level = n;
+  const im = document.createElement('img'); im.src = L.src; im.alt = '';
+  const num = document.createElement('span'); num.className = 'num'; num.innerHTML = `<span>${n}</span>`;
+  b.append(im, num); $('levels').append(b);
+  b.addEventListener('click', () => { if (n !== level || !img) loadLevel(n); });
+  const lb = document.createElement('button');
+  lb.type = 'button'; lb.dataset.lblvl = n; lb.textContent = `Level ${n}`;
+  lb.addEventListener('click', () => loadTop(n, lbSize)); $('lbLevels').append(lb);
+});
+function renderLevels(){
+  document.querySelectorAll('[data-level]').forEach(b => {
+    const n = +b.dataset.level, locked = n > unlocked;
+    b.disabled = locked; b.setAttribute('aria-pressed', n === level);
+    b.setAttribute('aria-label', locked ? `Level ${n}, locked: finish level ${n - 1} to unlock it` : `Level ${n}: ${LEVELS[n - 1].name}`);
+    b.title = locked ? `Finish level ${n - 1} to unlock` : `Level ${n}: ${LEVELS[n - 1].name}`;
+  });
+  $('lvlNow').textContent = `${level} / ${LEVELS.length}`;
+}
+function loadLevel(n){
+  if (n > unlocked) return;
+  level = n; store('ts-puzzle-level', n); renderLevels();
   const next = new Image();
   next.onload = () => {
-    if (photo !== i) return; // a different photo was picked while this one loaded
+    if (level !== n) return; // a different level was picked while this one loaded
     const first = !img; img = next; W = img.naturalWidth; H = img.naturalHeight; build();
     if (first) loop();
   };
-  next.src = PHOTOS[i];
+  next.src = LEVELS[n - 1].src;
 }
-document.querySelectorAll('[data-photo]').forEach(b => b.addEventListener('click', () => {
-  if (+b.dataset.photo !== photo || !img) loadPhoto(+b.dataset.photo);
-}));
-loadPhoto(photo);
+loadLevel(level);
 })();
 </script>
 </body>

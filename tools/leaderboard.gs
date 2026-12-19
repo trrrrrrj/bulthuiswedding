@@ -4,7 +4,8 @@
  * Setup steps are in tools/README.md.
  *
  * Race scores land in a sheet tab named "Scores":  Time | Name | Score | Level.
- * Puzzle times land in a tab named "Puzzle":       Time | Name | Seconds | Pieces.
+ * Puzzle times land in a tab named "Puzzle":       Time | Name | Seconds | Pieces | Level.
+ * (Puzzle rows from before levels existed have no Level; they count as level 3, the proposal photo.)
  * To remove a rude name or a fake score, delete its row in the Sheet.
  * Both boards list the top 10 entries; the same name can appear more than once.
  */
@@ -17,6 +18,8 @@ const MAX_SCORE = 15000;   // a perfect run is well under this
 // Puzzle
 const PUZZLE_TAB = 'Puzzle';
 const PUZZLE_SIZES = [12, 24, 54];
+const PUZZLE_LEVELS = 3;
+const PUZZLE_OLD_LEVEL = 3; // level of rows posted before levels existed (the proposal photo)
 const MAX_SECONDS = 24 * 60 * 60;
 
 function sheet_(tab, header) {
@@ -30,7 +33,11 @@ function sheet_(tab, header) {
   return sh;
 }
 const raceSheet_ = () => sheet_(RACE_TAB, ['Time', 'Name', 'Score', 'Level']);
-const puzzleSheet_ = () => sheet_(PUZZLE_TAB, ['Time', 'Name', 'Seconds', 'Pieces']);
+function puzzleSheet_() {
+  const sh = sheet_(PUZZLE_TAB, ['Time', 'Name', 'Seconds', 'Pieces', 'Level']);
+  if (sh.getLastColumn() < 5) sh.getRange(1, 5).setValue('Level'); // tab made before levels existed
+  return sh;
+}
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
@@ -54,14 +61,15 @@ function raceTop_() {
   return all.sort((a, b) => b.score - a.score).slice(0, TOP);
 }
 
-// Puzzle: fastest times for one size, quickest first. The same name can appear more than once.
-function puzzleTop_(pieces) {
+// Puzzle: fastest times for one size (and one level, or every level when level is 0), quickest first.
+// The same name can appear more than once.
+function puzzleTop_(pieces, level) {
   const rows = puzzleSheet_().getDataRange().getValues().slice(1);
   const all = [];
-  for (const [, name, secs, size] of rows) {
-    const n = String(name).trim(), s = Number(secs);
-    if (!n || !isFinite(s) || s <= 0 || Number(size) !== pieces) continue;
-    all.push({ name: n, seconds: s, pieces });
+  for (const [, name, secs, size, lvl] of rows) {
+    const n = String(name).trim(), s = Number(secs), l = Number(lvl) || PUZZLE_OLD_LEVEL;
+    if (!n || !isFinite(s) || s <= 0 || Number(size) !== pieces || (level && l !== level)) continue;
+    all.push({ name: n, seconds: s, pieces, level: l });
   }
   return all.sort((a, b) => a.seconds - b.seconds).slice(0, TOP);
 }
@@ -69,6 +77,12 @@ function puzzleTop_(pieces) {
 function puzzleSize_(v) {
   const n = Math.floor(Number(v));
   return PUZZLE_SIZES.indexOf(n) >= 0 ? n : 0;
+}
+
+// 1 to PUZZLE_LEVELS, or 0 when missing or not a level.
+function puzzleLevel_(v) {
+  const n = Math.floor(Number(v));
+  return n >= 1 && n <= PUZZLE_LEVELS ? n : 0;
 }
 
 function append_(sh, row) {
@@ -86,7 +100,10 @@ function doGet(e) {
   if (p.game === 'puzzle') {
     const pieces = puzzleSize_(p.pieces);
     if (!pieces) return json_({ ok: false, error: 'pieces' });
-    return json_({ ok: true, top: puzzleTop_(pieces) });
+    // No level asked for: every level together (the wedding site's board asks this way).
+    const level = puzzleLevel_(p.level);
+    if (p.level && !level) return json_({ ok: false, error: 'level' });
+    return json_({ ok: true, top: puzzleTop_(pieces, level) });
   }
   return json_({ ok: true, top: raceTop_() });
 }
@@ -102,11 +119,13 @@ function doPost(e) {
     const pieces = puzzleSize_(d.pieces);
     const seconds = Math.round(Number(d.seconds) * 10) / 10;
     if (!pieces) return json_({ ok: false, error: 'pieces' });
+    const level = d.level === undefined ? PUZZLE_OLD_LEVEL : puzzleLevel_(d.level);
+    if (!level) return json_({ ok: false, error: 'level' });
     // Faster than one second a piece isn't a real solve.
     if (!isFinite(seconds) || seconds < pieces || seconds > MAX_SECONDS) return json_({ ok: false, error: 'seconds' });
     // The leading ' keeps Sheets from reading a name as a number or formula.
-    append_(puzzleSheet_(), [new Date(), "'" + name, seconds, pieces]);
-    return json_({ ok: true, top: puzzleTop_(pieces) });
+    append_(puzzleSheet_(), [new Date(), "'" + name, seconds, pieces, level]);
+    return json_({ ok: true, top: puzzleTop_(pieces, level) });
   }
 
   const score = Math.floor(Number(d.score));
