@@ -24,6 +24,9 @@ button{font:inherit;font-size:.72rem;letter-spacing:.18em;text-transform:upperca
 button:hover{border-color:var(--blush)}
 button[aria-pressed=true],button.primary{background:var(--rose);border-color:var(--rose)}
 button:focus-visible{outline:2px solid var(--blush);outline-offset:2px}
+.photo{padding:3px;min-width:40px;line-height:0}
+.photo img{width:26px;height:39px;object-fit:cover;border-radius:1px;display:block}
+.photo[aria-pressed=true]{background:transparent;border-color:var(--blush);box-shadow:0 0 0 1px var(--blush)}
 .sep{width:1px;height:24px;background:rgba(233,207,214,.25);margin:0 4px}
 #stage{position:relative;flex:1;background:radial-gradient(ellipse at 50% 45%,#34416f 0%,#232d52 70%)}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -65,6 +68,12 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   <h1><a href="./" title="Back to the wedding site">Taylor <i>&amp;</i> Sam</a></h1>
   <div class="stats" aria-live="polite"><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00</b></span></div>
   <div class="ctrls">
+    <div class="ctrls" role="group" aria-label="Photo">
+      <button type="button" class="photo" data-photo="0" aria-label="Photo: the proposal at night"><img src="img/puzzle-proposal.jpg" alt=""></button>
+      <button type="button" class="photo" data-photo="1" aria-label="Photo: by the castle"><img src="img/puzzle-castle.jpg" alt=""></button>
+      <button type="button" class="photo" data-photo="2" aria-label="Photo: silhouette under the arch"><img src="img/puzzle-silhouette.jpg" alt=""></button>
+    </div>
+    <span class="sep" aria-hidden="true"></span>
     <button type="button" data-n="12">12</button>
     <button type="button" data-n="24">24</button>
     <button type="button" data-n="54">54</button>
@@ -75,7 +84,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
   </div>
 </header>
 <div id="stage">
-  <canvas id="c" aria-label="Jigsaw puzzle of Taylor and Sam's engagement photo. Drag pieces into the frame; they click into place when close."></canvas>
+  <canvas id="c" aria-label="Jigsaw puzzle of one of Taylor and Sam's engagement photos. Drag pieces into the frame; they click into place when close."></canvas>
   <p class="hint" id="hint">Drag the pieces into the frame. They click into place when they're close.</p>
   <div class="win" id="win" hidden>
     <div class="card" role="dialog" aria-labelledby="winT">
@@ -110,7 +119,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 </div>
 <script>
 (() => {
-const IMG_SRC = 'img/puzzle-proposal.jpg';
+const PHOTOS = ['img/puzzle-proposal.jpg', 'img/puzzle-castle.jpg', 'img/puzzle-silhouette.jpg'];
+let photo = +(localStorage.getItem('ts-puzzle-photo') || 0);
+if (!(photo >= 0 && photo < PHOTOS.length)) photo = 0;
 const GRIDS = {12:[3,4], 24:[4,6], 54:[6,9]};
 const cvs = document.getElementById('c'), ctx = cvs.getContext('2d');
 const stage = document.getElementById('stage');
@@ -438,9 +449,21 @@ if (BOARD_URL) $('scores').hidden = false;
 // or its buttons wrap), so watch the stage itself and keep the canvas matched to it.
 new ResizeObserver(() => { if (W) layout(); }).observe(stage);
 
-img = new Image();
-img.onload = () => { W = img.naturalWidth; H = img.naturalHeight; build(); loop(); };
-img.src = IMG_SRC;
+function loadPhoto(i){
+  photo = i; try { localStorage.setItem('ts-puzzle-photo', i); } catch {}
+  document.querySelectorAll('[data-photo]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.photo === i));
+  const next = new Image();
+  next.onload = () => {
+    if (photo !== i) return; // a different photo was picked while this one loaded
+    const first = !img; img = next; W = img.naturalWidth; H = img.naturalHeight; build();
+    if (first) loop();
+  };
+  next.src = PHOTOS[i];
+}
+document.querySelectorAll('[data-photo]').forEach(b => b.addEventListener('click', () => {
+  if (+b.dataset.photo !== photo || !img) loadPhoto(+b.dataset.photo);
+}));
+loadPhoto(photo);
 })();
 </script>
 </body>
