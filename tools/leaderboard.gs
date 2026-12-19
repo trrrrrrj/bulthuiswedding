@@ -5,7 +5,8 @@
  *
  * Race scores land in a sheet tab named "Scores":  Time | Name | Score | Level.
  * Puzzle times land in a tab named "Puzzle":       Time | Name | Seconds | Pieces | Level.
- * (Puzzle rows from before levels existed have no Level; they count as level 3, the proposal photo.)
+ * Each puzzle level has its own piece count (LEVEL_PIECES). Rows from before levels existed have
+ * no Level; they don't show on any level's board.
  * To remove a rude name or a fake score, delete its row in the Sheet.
  * Both boards list the top 10 entries; the same name can appear more than once.
  */
@@ -17,9 +18,8 @@ const MAX_SCORE = 15000;   // a perfect run is well under this
 
 // Puzzle
 const PUZZLE_TAB = 'Puzzle';
-const PUZZLE_SIZES = [12, 24, 54];
-const PUZZLE_LEVELS = 3;
-const PUZZLE_OLD_LEVEL = 3; // level of rows posted before levels existed (the proposal photo)
+const LEVEL_PIECES = [12, 24, 48];  // level 1, 2, 3
+const OLD_SIZES = [12, 24, 54];     // sizes from before levels existed
 const MAX_SECONDS = 24 * 60 * 60;
 
 function sheet_(tab, header) {
@@ -61,28 +61,29 @@ function raceTop_() {
   return all.sort((a, b) => b.score - a.score).slice(0, TOP);
 }
 
-// Puzzle: fastest times for one size (and one level, or every level when level is 0), quickest first.
-// The same name can appear more than once.
+// Puzzle: fastest times for one level (or, when level is 0, for one size across every level),
+// quickest first. The same name can appear more than once.
 function puzzleTop_(pieces, level) {
   const rows = puzzleSheet_().getDataRange().getValues().slice(1);
   const all = [];
   for (const [, name, secs, size, lvl] of rows) {
-    const n = String(name).trim(), s = Number(secs), l = Number(lvl) || PUZZLE_OLD_LEVEL;
+    const n = String(name).trim(), s = Number(secs), l = Number(lvl) || 0;
     if (!n || !isFinite(s) || s <= 0 || Number(size) !== pieces || (level && l !== level)) continue;
     all.push({ name: n, seconds: s, pieces, level: l });
   }
   return all.sort((a, b) => a.seconds - b.seconds).slice(0, TOP);
 }
 
+// A size some level or older page used, or 0.
 function puzzleSize_(v) {
   const n = Math.floor(Number(v));
-  return PUZZLE_SIZES.indexOf(n) >= 0 ? n : 0;
+  return LEVEL_PIECES.indexOf(n) >= 0 || OLD_SIZES.indexOf(n) >= 0 ? n : 0;
 }
 
-// 1 to PUZZLE_LEVELS, or 0 when missing or not a level.
+// 1 to LEVEL_PIECES.length, or 0 when missing or not a level.
 function puzzleLevel_(v) {
   const n = Math.floor(Number(v));
-  return n >= 1 && n <= PUZZLE_LEVELS ? n : 0;
+  return n >= 1 && n <= LEVEL_PIECES.length ? n : 0;
 }
 
 function append_(sh, row) {
@@ -98,12 +99,15 @@ function append_(sh, row) {
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.game === 'puzzle') {
+    if (p.level) {
+      const level = puzzleLevel_(p.level);
+      if (!level) return json_({ ok: false, error: 'level' });
+      return json_({ ok: true, top: puzzleTop_(LEVEL_PIECES[level - 1], level) });
+    }
+    // No level asked for: one size across every level (the wedding site's board asks this way).
     const pieces = puzzleSize_(p.pieces);
     if (!pieces) return json_({ ok: false, error: 'pieces' });
-    // No level asked for: every level together (the wedding site's board asks this way).
-    const level = puzzleLevel_(p.level);
-    if (p.level && !level) return json_({ ok: false, error: 'level' });
-    return json_({ ok: true, top: puzzleTop_(pieces, level) });
+    return json_({ ok: true, top: puzzleTop_(pieces, 0) });
   }
   return json_({ ok: true, top: raceTop_() });
 }
@@ -116,11 +120,11 @@ function doPost(e) {
   if (!name) return json_({ ok: false, error: 'name' });
 
   if (d.game === 'puzzle') {
-    const pieces = puzzleSize_(d.pieces);
-    const seconds = Math.round(Number(d.seconds) * 10) / 10;
-    if (!pieces) return json_({ ok: false, error: 'pieces' });
-    const level = d.level === undefined ? PUZZLE_OLD_LEVEL : puzzleLevel_(d.level);
+    const level = puzzleLevel_(d.level);
     if (!level) return json_({ ok: false, error: 'level' });
+    const pieces = LEVEL_PIECES[level - 1];
+    if (Math.floor(Number(d.pieces)) !== pieces) return json_({ ok: false, error: 'pieces' });
+    const seconds = Math.round(Number(d.seconds) * 10) / 10;
     // Faster than one second a piece isn't a real solve.
     if (!isFinite(seconds) || seconds < pieces || seconds > MAX_SECONDS) return json_({ ok: false, error: 'seconds' });
     // The leading ' keeps Sheets from reading a name as a number or formula.

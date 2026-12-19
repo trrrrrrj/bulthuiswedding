@@ -40,9 +40,9 @@ The "Scores" tab (race) and "Puzzle" tab appear with the first posted entry.
 
 Moderating: delete a row in the "Scores" or "Puzzle" tab to remove a name or
 score. The race board shows the top 10 scores; the puzzle board shows the 10
-fastest times for each level (1 to 3) and size (12, 24 and 54 pieces). On
-both, the same name can appear more than once. Puzzle rows with an empty
-Level are from before levels existed and count as level 3 (the proposal).
+fastest times for each level (level 1 is 12 pieces, level 2 is 24, level 3
+is 48). On both, the same name can appear more than once. Puzzle rows with an
+empty Level are from before levels existed and don't show on any level.
 
 If you change `leaderboard.gs` later, use **Deploy → Manage deployments →
 Edit → Version: New version** so the URL stays the same.
