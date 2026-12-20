@@ -36,6 +36,9 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .btns{display:flex;gap:8px}
 .touch{display:none;gap:10px;margin-top:10px}
 .touch button{flex:1;min-height:64px;font-size:12px}
+.touch button::after{content:attr(aria-label)}
+.frame canvas,.frame .touch,.frame .btns{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.touch button,.btns button{touch-action:manipulation}
 @media (pointer:coarse){.touch{display:flex}}
 </style>
 <header>
@@ -47,8 +50,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <canvas id="game" aria-label="Race to the Altar game. Press space or tap to start and jump; press down to duck."></canvas>
     <div class="now" aria-live="polite"><b id="lvN">Level 1</b><span id="lvT">It's a match</span></div>
     <div class="touch">
-      <button id="tJump" type="button">Jump</button>
-      <button id="tDuck" type="button">Duck</button>
+      <button id="tJump" type="button" aria-label="Jump"></button>
+      <button id="tDuck" type="button" aria-label="Duck"></button>
     </div>
     <div class="bar">
       <p class="keys"><b>Space / ↑ / tap</b> jump · <b>↓ / swipe down</b> duck · <b>P</b> pause</p>
@@ -174,7 +177,7 @@ function enterLevel(i){S.lv=i;S.lvDist=0;S.ls=0;S.meet=null;S.obs=[];S.gets=[];S
 
 /* input */
 let duckHeld=false;
-function startAt(i){reset();S.from=i;hidePost();enterLevel(i)}
+function startAt(i){if(BOARD_URL&&i===0)loadBoard();reset();S.from=i;hidePost();enterLevel(i)}
 function jump(){
   if(S.mode==='title'||(S.mode==='win'&&S.t>.8)){startAt(0);return}
   if(S.mode==='over'&&S.t>.8){startAt(0);return}
@@ -198,6 +201,7 @@ const tD=document.getElementById('tDuck');
 document.getElementById('tJump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 tD.addEventListener('pointerdown',e=>{e.preventDefault();duck(true)});
 for(const ev of['pointerup','pointerleave','pointercancel'])tD.addEventListener(ev,()=>duck(false));
+for(const el of document.querySelectorAll('#game,.touch'))el.addEventListener('contextmenu',e=>e.preventDefault());
 const mb=document.getElementById('mute');
 mb.addEventListener('click',()=>{muted=!muted;mb.textContent=muted?'Sound off':'Sound on';mb.setAttribute('aria-pressed',muted)});
 document.getElementById('pause').addEventListener('click',pause);
@@ -603,8 +607,9 @@ function draw(){
 
 /* leaderboard */
 const bd=document.getElementById('board'),topEl=document.getElementById('top'),pf=document.getElementById('post'),pMsg=document.getElementById('postMsg'),pRow=document.getElementById('postRow'),pName=document.getElementById('postName'),pBtn=document.getElementById('postBtn');
+let lastTop=null; // the board as last loaded, to tell whether a score would make the top 10
 function showTop(list){
-  topEl.textContent='';
+  lastTop=list||[];topEl.textContent='';
   if(!list||!list.length){const li=document.createElement('li');li.className='empty';li.textContent='No scores yet. Be the first!';topEl.append(li);return}
   list.forEach((e,i)=>{const li=document.createElement('li');for(const[c,t]of[['r',i+1],['n',e.name],['s',e.score],['l',e.level>=6?'Made it!':'Level '+e.level]]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.append(sp)}topEl.append(li)});
 }
@@ -613,7 +618,10 @@ function loadBoard(){fetch(BOARD_URL).then(r=>r.json()).then(d=>showTop(d.top)).
 function hidePost(){pf.hidden=true}
 function offerPost(){
   if(!BOARD_URL)return;
-  S.final=score();S.posted=false;pf.hidden=false;
+  S.final=score();S.posted=false;
+  // Only offer to post when the score would make the top 10 (if the board hasn't loaded, offer anyway)
+  if(lastTop&&lastTop.length>=10&&S.final<=lastTop[lastTop.length-1].score){hidePost();return}
+  pf.hidden=false;
   if(S.from!==0){pMsg.textContent='Practice run. Picking an individual level means you do not qualify for a high score. To post one, start from Level 1 and go as far as you can in one run.';pRow.hidden=true;return}
   if(S.final<=0){hidePost();return}
   pMsg.textContent='Score: '+S.final+'. Put it on the leaderboard?';pRow.hidden=false;pBtn.disabled=false;pBtn.textContent='Post score';
