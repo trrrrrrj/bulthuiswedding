@@ -47,14 +47,14 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </header>
 <main class="cab">
   <div class="frame">
-    <canvas id="game" aria-label="Race to the Altar game. Press space or tap to start and jump; press down to duck."></canvas>
+    <canvas id="game" aria-label="Race to the Altar game. Press space or click to start and jump; press down to duck. On a phone, use the Jump and Duck buttons."></canvas>
     <div class="now" aria-live="polite"><b id="lvN">Level 1</b><span id="lvT">It's a match</span></div>
     <div class="touch">
       <button id="tJump" type="button" aria-label="Jump"></button>
       <button id="tDuck" type="button" aria-label="Duck"></button>
     </div>
     <div class="bar">
-      <p class="keys"><b>Space / ↑ / tap</b> jump · <b>↓ / swipe down</b> duck · <b>P</b> pause</p>
+      <p class="keys"><b>Space / ↑ / click</b> jump · <b>↓</b> duck · <b>P</b> pause</p>
       <div class="btns">
         <button id="mute" type="button" aria-pressed="false">Sound on</button>
         <button id="pause" type="button">Pause</button>
@@ -195,8 +195,9 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{if(e.target.closest&&e.target.closest('input'))return;if(['ArrowDown','KeyS'].includes(e.code))duck(false)});
 let ty=null;
-cv.addEventListener('pointerdown',e=>{ty=e.clientY;e.preventDefault()});
-cv.addEventListener('pointerup',e=>{if(ty!==null&&e.clientY-ty>30){duck(true);setTimeout(()=>duck(false),450)}else jump();ty=null});
+// On phones the canvas ignores taps: only the Jump and Duck buttons control the runner.
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;ty=e.clientY;e.preventDefault()});
+cv.addEventListener('pointerup',e=>{if(e.pointerType==='touch')return;if(ty!==null&&e.clientY-ty>30){duck(true);setTimeout(()=>duck(false),450)}else jump();ty=null});
 const tD=document.getElementById('tDuck');
 document.getElementById('tJump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 tD.addEventListener('pointerdown',e=>{e.preventDefault();duck(true)});
