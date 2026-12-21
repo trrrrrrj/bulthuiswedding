@@ -387,7 +387,7 @@ $('next').addEventListener('click', () => loadLevel(level + 1));
 $('look').addEventListener('click', () => { $('win').hidden = true; confetti = []; });
 // ---------- leaderboard ----------
 // Same Google Apps Script web app as Race to the Altar (see tools/README.md). Empty = no leaderboard.
-const BOARD_URL = 'https://script.google.com/macros/s/AKfycbxUQO1GbchnzD8IP3zrv_TurwOjeQYpj5SN0Ig765N05IWHCoX9Iec8h67CrJpbq5gP/exec';
+const BOARD_URL = 'https://script.google.com/macros/s/AKfycbzlE5KIUoBd9uLbR_xDl5OvuYMG-DYfWqmkhPolfzQ8dOuXlGYEuC2joPiTfvqhwLUZ/exec';
 let lbLevel = level, posted = null, lbReq = 0;
 function showTop(list, lvl){
   if (lvl !== lbLevel) return;
