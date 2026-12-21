@@ -8,8 +8,8 @@
  * Each puzzle level has its own piece count (LEVEL_PIECES). Rows from before levels existed have
  * no Level; they don't show on any level's board.
  * To remove a rude name or a fake score, delete its row in the Sheet.
- * Both list the top 10. On the race board the same name can appear more than once; the puzzle
- * board shows each person once, with their fastest time (names match ignoring case and spaces).
+ * Both list the top 10, each person once: the race board with their highest score, the puzzle
+ * board with their fastest time (names match ignoring case and spaces). Every entry stays in the Sheet.
  */
 const TOP = 10;
 
@@ -50,7 +50,18 @@ function cleanName_(s) {
   return String(s || '').replace(/[^\p{L}\p{N} &'.!-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 }
 
-// Race: top scores, highest first. The same name can appear more than once.
+// Keeps each person's first entry in an already-sorted list (best first), then the top 10.
+// Names match ignoring capitals and extra spaces.
+function onePerName_(sorted) {
+  const seen = {};
+  return sorted.filter(e => {
+    const key = e.name.toLowerCase().replace(/\s+/g, ' ');
+    if (seen[key]) return false;
+    return (seen[key] = true);
+  }).slice(0, TOP);
+}
+
+// Race: top scores, highest first. Each person appears once, with their highest score.
 function raceTop_() {
   const rows = raceSheet_().getDataRange().getValues().slice(1);
   const all = [];
@@ -59,7 +70,7 @@ function raceTop_() {
     if (!n || !isFinite(s)) continue;
     all.push({ name: n, score: s, level: Number(level) || 1 });
   }
-  return all.sort((a, b) => b.score - a.score).slice(0, TOP);
+  return onePerName_(all.sort((a, b) => b.score - a.score));
 }
 
 // Puzzle: fastest times for one level (or, when level is 0, for one size across every level),
@@ -72,12 +83,7 @@ function puzzleTop_(pieces, level) {
     if (!n || !isFinite(s) || s <= 0 || Number(size) !== pieces || (level && l !== level)) continue;
     all.push({ name: n, seconds: s, pieces, level: l });
   }
-  const seen = {};
-  return all.sort((a, b) => a.seconds - b.seconds).filter(e => {
-    const key = e.name.toLowerCase().replace(/\s+/g, ' ');
-    if (seen[key]) return false;
-    return (seen[key] = true);
-  }).slice(0, TOP);
+  return onePerName_(all.sort((a, b) => a.seconds - b.seconds));
 }
 
 // A size some level or older page used, or 0.
