@@ -66,6 +66,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .lb li.empty{display:block;color:var(--dim);text-align:center}
 .lb .row{display:flex;justify-content:center}
 .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:max-content;max-width:calc(100% - 24px);margin:0;padding:6px 14px;border-radius:20px;background:rgba(15,23,48,.85);text-align:center;font-size:.82rem;color:var(--dim);pointer-events:none;transition:opacity .6s}
+/* No text selection, long-press menu or tap flash while dragging pieces on a phone; the name box stays usable. */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -298,6 +301,7 @@ function hit(p, x, y){
   if (lx < 0 || ly < 0 || lx >= p.can.width || ly >= p.can.height) return false;
   return p.alpha[(ly*p.can.width + lx)*4 + 3] > 20;
 }
+cvs.addEventListener('contextmenu', e => e.preventDefault());
 cvs.addEventListener('pointerdown', e => {
   if (done || drag) return;
   const [x,y] = toPuzzle(e);
