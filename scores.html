@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Taylor &amp; Sam · Michigan Scoreboard</title>
+<link rel="stylesheet" href="fonts/wedding.css">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#101a33">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Michigan Scoreboard">
+<meta property="og:description" content="Live scores for Michigan's teams, so nobody has to miss a game.">
+<meta property="og:url" content="https://bulthuiswedding.com/scores.html">
+<meta property="og:image" content="https://bulthuiswedding.com/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root{color-scheme:dark;--navy:#1d2a45;--deep:#141e33;--rose:#9c3d5c;--blush:#e9cfd6;--sage:#d9dcc6;--ink:#f7f2e8;--line:rgba(233,207,214,.2);--serif:"Cormorant Garamond",Georgia,serif}
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 "Jost","Helvetica Neue",Arial,sans-serif}
+  header{background:var(--navy) url(img/lake-night.svg) 50% 100%/cover no-repeat;text-align:center;padding:22px 18px 120px}
+  .back{color:var(--sage);text-decoration:none;font-size:.9rem}
+  .back:hover{color:#fff}
+  h1{font:400 clamp(2.4rem,8vw,4rem)/1.1 var(--serif);margin:18px 0 6px;color:#fff}
+  h1 i{color:var(--blush)}
+  header p{margin:0;color:var(--sage)}
+  main{max-width:1040px;margin:0 auto;padding:22px 18px 70px}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  button{font:inherit;font-size:.92rem;color:var(--ink);background:transparent;border:1px solid rgba(233,207,214,.4);border-radius:22px;min-height:42px;padding:0 17px;cursor:pointer}
+  button:hover{border-color:var(--blush)}
+  button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#fff}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--blush);outline-offset:3px}
+  .status{text-align:center;color:var(--sage);font-size:.88rem;margin:14px 0 0;min-height:1.5em}
+  h2{font:500 2rem/1.2 var(--serif);margin:38px 0 14px;color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+  .quiet{color:var(--sage);margin:0}
+  .card{background:var(--navy);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:4px;padding:16px 18px 14px;display:flex;flex-direction:column;gap:12px}
+  .card h3{margin:0;font:500 1.45rem/1.2 var(--serif);color:#fff;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .card h3 small{font:400 .85rem/1.2 "Jost",Arial,sans-serif;color:var(--sage);white-space:nowrap}
+  .game .when{display:flex;justify-content:space-between;gap:10px;font-size:.84rem;color:var(--sage);margin-bottom:3px}
+  .side{display:grid;grid-template-columns:1fr auto;gap:12px;padding:1px 0;color:#cfd0c8}
+  .side span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .side b{font-weight:400;font-variant-numeric:tabular-nums}
+  .side.won,.live .side{color:#fff}
+  .side.won b{font-weight:500}
+  .res{font-weight:500}.res.W{color:#b9d08a}.res.L{color:#f0a9bd}
+  .game + .game{border-top:1px solid var(--line);padding-top:10px}
+  .live .when{color:#fff}
+  .live .side{font-size:1.25rem}
+  .now{display:inline-flex;align-items:center;gap:7px}
+  .now::before{content:"";width:9px;height:9px;border-radius:50%;background:#ff6b81;animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .foot{margin-top:44px;text-align:center;font-size:.85rem;color:var(--sage)}
+  @media (prefers-reduced-motion:reduce){.now::before{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="./">← Back to the wedding site</a>
+  <h1>Michigan <i>Scoreboard</i></h1>
+  <p>So nobody has to check their phone at dinner. (We know you will.)</p>
+</header>
+<main>
+  <div class="bar" id="filters" role="group" aria-label="Show teams from"></div>
+  <p class="status" id="status" role="status">Loading scores…</p>
+  <section aria-labelledby="liveT"><h2 id="liveT">Live now</h2><div class="grid" id="live" aria-live="polite"></div></section>
+  <section aria-labelledby="teamsT"><h2 id="teamsT">Latest and next</h2><div class="grid" id="teams"></div></section>
+  <p class="foot">Scores come from ESPN and refresh by themselves. Times are shown in your time zone.</p>
+  <noscript><p class="foot">This page needs JavaScript turned on to load scores.</p></noscript>
+</main>
+<script>
+(() => {
+const API = 'https://site.api.espn.com/apis/site/v2/sports/';
+
+// The teams shown, in order. id is ESPN's own number for the team; it differs by league.
+const PRO = [['Lions','football/nfl',8,'#0076b6'],['Tigers','baseball/mlb',6,'#fa4616'],['Red Wings','hockey/nhl',5,'#ce1126'],['Pistons','basketball/nba',8,'#c8102e']];
+const FB = 'football/college-football', MBB = 'basketball/mens-college-basketball', WBB = 'basketball/womens-college-basketball', HKY = 'hockey/mens-college-hockey', BSB = 'baseball/college-baseball';
+const SPORT = {[FB]:'Football', [MBB]:"Men's basketball", [WBB]:"Women's basketball", [HKY]:"Men's hockey", [BSB]:'Baseball'};
+// College baseball uses its own numbers
+const BSB_ID = {130:89, 127:88, 2117:328, 2199:349, 2711:463, 2473:412};
+const SCHOOLS = [
+  ['Michigan','michigan',130,'#ffcb05',[FB,MBB,WBB,HKY,BSB]],
+  ['Michigan State','state',127,'#3f9b6d',[FB,MBB,WBB,HKY,BSB]],
+  ['Central Michigan','more',2117,'#a8324a',[FB,MBB,WBB,BSB]],
+  ['Eastern Michigan','more',2199,'#1f9068',[FB,MBB,WBB,BSB]],
+  ['Western Michigan','more',2711,'#b5a167',[FB,MBB,WBB,HKY,BSB]],
+  ['Oakland','more',2473,'#b59a57',[MBB,WBB,BSB]],
+  ['Detroit Mercy','more',2174,'#d0455f',[MBB,WBB]],
+];
+const TEAMS = PRO.map(([name, league, id, color]) => ({name, league, id, color, group:'detroit', sport:league.split('/')[1].toUpperCase()}))
+  .concat(SCHOOLS.flatMap(([name, group, id, color, leagues]) => leagues.map(league => ({name, league, id:league === BSB ? BSB_ID[id] : id, color, group, sport:SPORT[league]}))));
+const GROUPS = [['all','All teams'],['detroit','Detroit'],['michigan','Michigan'],['state','Michigan State'],['more','More schools']];
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let group = 'all';
+try { const g = localStorage.getItem('ts-scores-group'); if (GROUPS.some(x => x[0] === g)) group = g; } catch {}
+
+// ESPN's team schedules and daily scoreboards are shaped slightly differently; read either.
+function read(ev, teamId){
+  const c = ev.competitions && ev.competitions[0]; if (!c) return null;
+  const type = ((c.status || ev.status || {}).type) || {};
+  const sides = (c.competitors || []).map(x => ({
+    mine: String((x.team || {}).id || x.id) === String(teamId), home: x.homeAway === 'home', won: x.winner === true,
+    name: (x.team || {}).shortDisplayName || (x.team || {}).displayName || 'TBD',
+    score: x.score == null ? '' : typeof x.score === 'object' ? x.score.displayValue || '' : String(x.score),
+  }));
+  if (sides.length < 2 || !sides.some(s => s.mine)) return null;
+  const b = (c.broadcasts || [])[0] || {};
+  return {id:ev.id, date:new Date(ev.date), timed:(c.timeValid ?? ev.timeValid) !== false, state:type.state, done:type.completed === true,
+    detail:type.shortDetail || type.detail || type.description || '', tv:(b.names || [])[0] || (b.media || {}).shortName || '',
+    sides:sides.sort((a, z) => a.home - z.home)};
+}
+async function get(path){
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
+  try { const r = await fetch(API + path, {signal:stop.signal}); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+
+// ---------- drawing ----------
+function when(g){
+  const days = Math.round((new Date(g.date).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / 864e5);
+  const zone = g.timed ? {} : {timeZone:'America/New_York'}; // games without a time are stored as midnight Eastern
+  const day = !g.timed ? g.date.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric', ...zone}) : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days === -1 ? 'Yesterday'
+    : g.date.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+  return g.state === 'pre' ? day + ', ' + (g.timed ? g.date.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : 'time TBD') : day;
+}
+function game(g, live){
+  if (!live && g.state === 'in') g = {...g, state:'pre'}; // shown under Live now instead
+  const box = el('div', 'game' + (live ? ' live' : '')), top = el('div', 'when');
+  if (live) top.append(el('span', 'now', g.detail || 'Live'), el('span', '', g.tv));
+  else if (g.state === 'post'){
+    const me = g.sides.find(s => s.mine), r = me.won ? 'W' : g.sides.some(s => s.won) ? 'L' : 'T';
+    top.append(el('span', '', when(g)), el('span', 'res ' + r, {W:'Won', L:'Lost', T:'Tied'}[r]));
+  } else top.append(el('span', '', when(g)), el('span', '', g.tv));
+  box.append(top);
+  for (const s of g.sides){
+    const row = el('div', 'side' + (g.state === 'post' && s.won ? ' won' : ''));
+    row.append(el('span', '', (s.home ? 'at ' : '') + s.name), el('b', '', g.state === 'pre' ? '' : s.score));
+    box.append(row);
+  }
+  return box;
+}
+function card(t, games, live){
+  const c = el('article', 'card'); c.style.setProperty('--c', t.color);
+  const h = el('h3'); h.append(el('span', '', t.name), el('small', '', t.sport)); c.append(h);
+  games.forEach(g => c.append(game(g, live)));
+  return c;
+}
+function draw(){
+  const shown = TEAMS.filter(t => group === 'all' || t.group === group), seen = new Set(), live = [], rest = [];
+  for (const t of shown){
+    if (t.live && !seen.has(t.league + t.live.id)){ seen.add(t.league + t.live.id); live.push(card(t, [t.live], true)); } // rivals playing each other: one card
+    const games = [t.last, t.live && t.next && t.live.id === t.next.id ? null : t.next].filter(Boolean);
+    if (games.length) rest.push(card(t, games));
+    else if (t.failed){ const c = card(t, []); c.append(el('p', 'quiet', "Couldn't load this team right now.")); rest.push(c); }
+  }
+  if (shown.every(t => t.failed)){ // ESPN is unreachable: say so once, not on every card
+    $('live').replaceChildren(el('p', 'quiet', "Scores aren't loading right now."));
+    $('teams').replaceChildren(el('p', 'quiet', 'Please check back in a few minutes.')); return;
+  }
+  $('live').replaceChildren(...(live.length ? live : [el('p', 'quiet', 'No games on at the moment.')]));
+  $('teams').replaceChildren(...(rest.length ? rest : [el('p', 'quiet', loaded ? 'Nothing recent or coming up for these teams.' : 'Loading…')]));
+}
+
+// ---------- loading ----------
+let loaded = false, timer = 0, busy = false, scheduleAt = 0;
+const DAY = 864e5;
+async function schedules(){
+  await Promise.all(TEAMS.map(async t => {
+    try {
+      const path = `${t.league}/teams/${t.id}/schedule`, now = Date.now();
+      // Once bowl season starts, ESPN's football schedule leaves out the regular season, so ask for both
+      const parts = await Promise.all(t.league === FB ? [get(path + '?seasontype=2'), get(path + '?seasontype=3')] : [get(path)]);
+      const all = parts.flatMap(d => d.events || []).map(e => read(e, t.id)).filter(Boolean).sort((a, z) => a.date - z.date);
+      t.failed = false;
+      t.last = all.filter(g => g.state === 'post' && g.done && now - g.date < 45*DAY).pop() || null;
+      t.next = all.find(g => g.state !== 'post' && g.date > now - DAY/4 && g.date - now < 200*DAY) || null;
+    } catch { t.failed = true; }
+  }));
+  scheduleAt = Date.now();
+}
+// Could this team be playing right now? (Games with no set time count all day.)
+const maybeOn = t => t.live || (t.next && Date.now() > t.next.date - 10*60e3 && Date.now() - t.next.date < (t.next.timed ? 8*36e5 : 1.2*DAY));
+// All of today's games in a league come in one request; only ask for leagues where one of our teams may be on
+async function scoreboards(){
+  let ok = 0; const leagues = [...new Set(TEAMS.filter(maybeOn).map(t => t.league))];
+  if (!leagues.length) return true;
+  await Promise.all(leagues.map(async lg => {
+    try {
+      const q = lg === FB ? '?groups=80&limit=300' : lg === MBB || lg === WBB ? '?groups=50&limit=400' : '';
+      const events = (await get(lg + '/scoreboard' + q)).events || []; ok++;
+      for (const t of TEAMS.filter(t => t.league === lg)){
+        const games = events.map(e => read(e, t.id)).filter(Boolean);
+        t.live = games.find(g => g.state === 'in') || null;
+        const done = games.filter(g => g.state === 'post' && g.done).sort((a, z) => a.date - z.date).pop();
+        if (done && (!t.last || done.date >= t.last.date)) t.last = done;
+        if (t.next && done && done.id === t.next.id) { t.next = null; scheduleAt = 0; }
+      }
+    } catch {}
+  }));
+  return ok;
+}
+async function refresh(){
+  if (busy) return; busy = true; clearTimeout(timer);
+  const old = Date.now() - scheduleAt > 30*60e3;
+  if (old) await schedules();
+  const ok = await scoreboards() && !TEAMS.every(t => t.failed);
+  if (!ok) scheduleAt = 0;
+  busy = false; loaded = true; draw();
+  const time = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  $('status').textContent = ok ? 'Updated ' + time : "Couldn't reach the scores. We'll keep trying.";
+  // Every 30 seconds while someone's playing, otherwise every 3 minutes
+  if (!document.hidden) timer = setTimeout(refresh, TEAMS.some(t => t.live) ? 30e3 : 180e3);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else refresh(); });
+
+for (const [id, label] of GROUPS){
+  const b = el('button', '', label); b.type = 'button'; b.setAttribute('aria-pressed', id === group);
+  b.addEventListener('click', () => {
+    group = id; try { localStorage.setItem('ts-scores-group', id); } catch {}
+    $('filters').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw();
+  });
+  $('filters').append(b);
+}
+refresh();
+})();
+</script>
+</body>
+</html>

@@ -49,6 +49,13 @@ To finish a card, edit it in `private/site.html` and delete the word
 and the 404 page. `img/share.jpg` is the preview people see when the link is
 texted. Fonts are in `fonts/`, so no page loads them from another company.
 
+## Michigan scoreboard
+
+`scores.html` is public, like the games. It reads scores straight from ESPN's
+free feed, which ESPN doesn't officially support: if scores stop loading one
+day, the feed has probably changed. To add or remove a team, edit the lists at
+the top of its script.
+
 # RSVPs
 
 The RSVP form sends each reply to a Google Sheet you own; `tools/rsvp.gs` is
