@@ -340,7 +340,7 @@ function hit(p, x, y){
 }
 cvs.addEventListener('contextmenu', e => e.preventDefault());
 cvs.addEventListener('pointerdown', e => {
-  if (done || drag) return;
+  if (done || drag || peek) return;
   const [x,y] = toPuzzle(e);
   for (let i=order.length-1;i>=0;i--){
     const p = order[i];
@@ -361,7 +361,7 @@ cvs.addEventListener('pointermove', e => {
     dirty = true;
   } else if (!drag && !done){
     const [x,y] = toPuzzle(e);
-    cvs.style.cursor = order.some(p => !p.placed && !faded(p) && hit(p,x,y)) ? 'grab' : 'default';
+    cvs.style.cursor = !peek && order.some(p => !p.placed && !faded(p) && hit(p,x,y)) ? 'grab' : 'default';
   }
 });
 function release(e){
@@ -426,8 +426,17 @@ function click(){
   } catch {}
 }
 
-$('shuffle').addEventListener('click', () => { if (done) build(); else { order.sort(() => Math.random() - .5); scatter(); } });
-$('peek').addEventListener('click', () => { peek = !peek; $('peek').setAttribute('aria-pressed', peek); dirty = true; });
+$('shuffle').addEventListener('click', () => { if (peek) setPeek(false); if (done) build(); else { order.sort(() => Math.random() - .5); scatter(); } });
+// Pieces can't be moved while peeking; one being dragged is dropped where it is.
+const HINT = $('hint').textContent;
+function setPeek(on){
+  if (on && drag) release({pointerId:drag.id});
+  peek = on; $('peek').setAttribute('aria-pressed', on);
+  $('hint').textContent = on ? 'Tap Peek again to move pieces.' : HINT;
+  $('hint').style.opacity = on || !started ? 1 : 0;
+  dirty = true;
+}
+$('peek').addEventListener('click', () => { if (!done) setPeek(!peek); });
 function setEdges(on){ edgesOnly = on; $('edges').setAttribute('aria-pressed', on); dirty = true; }
 $('edges').addEventListener('click', () => setEdges(!edgesOnly));
 function showSound(){ $('sound').setAttribute('aria-pressed', !muted); }
@@ -535,7 +544,7 @@ function renderLevels(){
 }
 function loadLevel(n){
   if (n > unlocked) return;
-  level = n; store('ts-puzzle-level', n); renderLevels(); setEdges(false);
+  level = n; store('ts-puzzle-level', n); renderLevels(); setEdges(false); if (peek) setPeek(false);
   $('edges').hidden = LEVELS[n - 1].pieces < 48; // only the big puzzle needs the help
   const next = new Image();
   next.onload = () => {
