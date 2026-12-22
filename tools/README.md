@@ -45,8 +45,7 @@ To finish a card, edit it in `private/site.html` and delete the word
 
 ## Shared art and fonts
 
-`img/lake-night.svg` is the lake scene on the password page, the wedding site
-and the 404 page. `img/share.jpg` is the preview people see when the link is
+`img/share.jpg` is the preview people see when the link is
 texted. Fonts are in `fonts/`, so no page loads them from another company.
 
 ## Michigan scoreboard
