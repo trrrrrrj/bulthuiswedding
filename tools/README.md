@@ -27,6 +27,22 @@ In `CONFIG`, near the bottom: `rsvpUrl` (see RSVPs below), `rsvpBy`,
 In the page itself (search for the heading): the venue's street address, the
 hotel block, and the answers about kids and parking.
 
+## Photos
+
+The gallery's photos live in `private/photos/`. Locking packs them inside the
+encrypted page, so only guests with the password can see them; unlocking puts
+the files back. Keep each one around 1200 pixels on its long side and under
+about 150 KB, because the password page has to download them all.
+
+(The three puzzle photos in `img/` are public, like the puzzle itself.)
+
+## Wedding party
+
+The section has four cards for each side and is hidden from guests until a card
+is ready. Open `bulthuiswedding.com/?preview=party` to see the whole template.
+To finish a card, edit it in `private/site.html` and delete the word
+`data-todo` from it.
+
 ## Shared art and fonts
 
 `img/lake-night.svg` is the lake scene on the password page, the wedding site
