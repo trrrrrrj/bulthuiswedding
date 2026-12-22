@@ -6,8 +6,16 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Race to the Altar</title>
 <meta name="claude:search" content="A wedding-themed arcade runner for Taylor and Sam's wedding website. Pixel-art versions of the couple take turns running to meet each other through six levels based on their story: a dating-app screen with swipe cards and chat bubbles, a Christmas first date at an ocean park, a car accident, a sparkling Eiffel Tower in Paris, a theme-park proposal and an Adirondacks wedding. Jump, duck, collect hearts and reach the altar; like the Chrome dinosaur game.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/arcade.css">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#0d1428">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Race to the Altar">
+<meta property="og:description" content="Six levels, one love story. Help Taylor and Sam reach each other.">
+<meta property="og:url" content="https://bulthuiswedding.com/race-to-the-altar.html">
+<meta property="og:image" content="https://bulthuiswedding.com/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:dark;--navy:#16213e;--deep:#0d1428;--pink:#c2366b;--olive:#6b7a35;--gold:#f2c14e;--ink:#f3eee6;--dim:#a9b0c4}
 *{box-sizing:border-box;min-width:0}
@@ -21,6 +29,11 @@ header{text-align:center;padding:28px 16px 12px}
 h1{font:400 clamp(20px,4.6vw,36px)/1.25 "Press Start 2P",monospace;margin:0}
 h1 span{color:var(--pink)}
 h1 a{color:inherit;text-decoration:none}
+.back,.other a{color:var(--dim);font-size:14px}
+.back{display:inline-block;margin-bottom:12px;text-decoration:none}
+.back:hover,.other a:hover{color:var(--ink)}
+a:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.other{text-align:center;margin:0;padding:0 16px 36px}
 .sub{color:var(--dim);margin:10px 0 0}
 .cab{max-width:960px;margin:12px auto 0;padding:0 12px}
 .frame{background:var(--navy);border:4px solid var(--pink);border-radius:14px;padding:10px;box-shadow:0 0 0 4px var(--deep),0 0 0 8px var(--olive)}
@@ -39,10 +52,11 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .touch button::after{content:attr(aria-label)}
 .frame canvas,.frame .touch,.frame .btns{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .touch button,.btns button{touch-action:manipulation}
-@media (pointer:coarse){.touch{display:flex}}
+@media (pointer:coarse){.touch{display:flex}.keys{display:none}.btns{width:100%}.btns button{flex:1}}
 </style>
 <header>
-  <h1><a href="./" title="Back to the wedding site">Race to the <span>Altar</span></a></h1>
+  <a class="back" href="./">← Back to the wedding site</a>
+  <h1>Race to the <span>Altar</span></h1>
   <p class="sub">Taylor &amp; Sam · six levels, one love story</p>
 </header>
 <main class="cab">
@@ -54,7 +68,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <button id="tDuck" type="button" aria-label="Duck"></button>
     </div>
     <div class="bar">
-      <p class="keys"><b>Space / ↑ / click</b> jump · <b>↓</b> duck · <b>P</b> pause</p>
+      <p class="keys"><b>Space / ↑ / click</b> jump · <b>↓</b> duck · <b>P</b> pause · <b>M</b> sound</p>
       <div class="btns">
         <button id="mute" type="button" aria-pressed="false">Sound on</button>
         <button id="pause" type="button">Pause</button>
@@ -115,6 +129,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <ol id="list2"></ol>
   </div>
 </section>
+<p class="other"><a href="puzzle.html">Try the other game, a photo puzzle</a></p>
 
 <script>
 {
@@ -169,6 +184,7 @@ reset();
 
 /* sound */
 let ac=null,muted=false;
+try{muted=localStorage.getItem('rtta-muted')==='1'}catch(e){}
 function tone(f,d,type='square',v=.06,slide=0){if(muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(slide,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
 function jingle(ns){ns.forEach((f,i)=>setTimeout(()=>tone(f,.14,'triangle',.06),i*120))}
 
@@ -192,6 +208,7 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();jump()}
   else if(['ArrowDown','KeyS'].includes(e.code)){e.preventDefault();duck(true)}
   else if(e.code==='KeyP'||e.code==='Escape')pause();
+  else if(e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey)toggleMute();
 });
 addEventListener('keyup',e=>{if(e.target.closest&&e.target.closest('input'))return;if(['ArrowDown','KeyS'].includes(e.code))duck(false)});
 let ty=null;
@@ -204,7 +221,9 @@ tD.addEventListener('pointerdown',e=>{e.preventDefault();duck(true)});
 for(const ev of['pointerup','pointerleave','pointercancel'])tD.addEventListener(ev,()=>duck(false));
 for(const el of document.querySelectorAll('#game,.touch'))el.addEventListener('contextmenu',e=>e.preventDefault());
 const mb=document.getElementById('mute');
-mb.addEventListener('click',()=>{muted=!muted;mb.textContent=muted?'Sound off':'Sound on';mb.setAttribute('aria-pressed',muted)});
+function showMute(){mb.textContent=muted?'Sound off':'Sound on';mb.setAttribute('aria-pressed',muted)}
+function toggleMute(){muted=!muted;try{localStorage.setItem('rtta-muted',muted?'1':'0')}catch(e){}showMute()}
+mb.addEventListener('click',toggleMute);showMute();
 document.getElementById('pause').addEventListener('click',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(S.mode==='play'||S.mode==='intro'))pause()});
 
@@ -570,6 +589,8 @@ function show(x){
 }
 function altar(x){const b=GY,c=C.olive;R(x,b-90,6,90,c);R(x+60,b-90,6,90,c);R(x+6,b-96,54,6,c);R(x+12,b-102,42,6,c);for(let k=0;k<9;k++)R(x+(k*8)%66,b-100+(k%3)*30,6,6,k%2?C.pinkL:C.white);R(x+70,b-30,14,30,C.white);R(x+72,b-36,10,6,C.pink)}
 
+// Tapping the canvas does nothing on phones, so name the button that works there
+const touchUI=matchMedia('(pointer:coarse)').matches,GO=touchUI?'PRESS JUMP':'PRESS SPACE OR CLICK';
 function draw(){
   const L=LV[S.lv];
   ctx.save();
@@ -597,12 +618,12 @@ function draw(){
     R(16,36,120,6,'rgba(13,20,40,.7)');R(16,36,Math.min(1,S.lvDist/LEN)*120,6,C.pinkL);
   }
   const box=(y,h)=>{R(W/2-215,y,430,h,'rgba(13,20,40,.9)');R(W/2-215,y,430,4,C.pink);R(W/2-215,y+h-4,430,4,C.olive)};
-  if(S.mode==='title'){box(66,136);txt('RACE TO THE',W/2,106,16,C.ink);txt('ALTAR',W/2,138,22,C.pinkL);if((S.t*2|0)%2===0)txt('PRESS SPACE OR TAP',W/2,180,10,C.gold);txt('OR PICK A LEVEL BELOW',W/2,200,8,C.ink);if(best)txt('BEST '+best,W/2,226,9,C.ink)}
+  if(S.mode==='title'){box(66,best?168:146);txt('RACE TO THE',W/2,106,16,C.ink);txt('ALTAR',W/2,138,22,C.pinkL);if((S.t*2|0)%2===0)txt(GO,W/2,180,10,C.gold);txt('OR PICK A LEVEL BELOW',W/2,200,8,C.ink);if(best)txt('BEST '+best,W/2,220,9,C.ink)}
   else if(S.mode==='intro'){const a=Math.min(1,S.it*2,(2.6-S.it)*4);ctx.globalAlpha=a;box(80,100);txt('LEVEL '+(S.lv+1),W/2,116,11,C.gold);txt(L.n,W/2,148,L.n.length>14?13:16,C.ink);txt(S.lv%2?'TAYLOR RUNS TO SAM':'SAM RUNS TO TAYLOR',W/2,166,8,C.pinkL);ctx.globalAlpha=1}
-  else if(S.mode==='over'){box(70,130);txt('COLD FEET!',W/2,106,18,C.pinkL);txt('LEVEL '+(S.lv+1)+' · '+L.n,W/2,134,8,C.ink);txt((S.newBest?'NEW BEST! ':'SCORE ')+sc,W/2,158,11,S.newBest?C.gold:C.ink);if(S.t>.8&&(S.t*2|0)%2===0)txt('TAP TO START OVER AT LEVEL 1',W/2,186,9,C.gold)}
-  else if(S.mode==='win'){box(56,150);txt('YOU MADE IT!',W/2,94,18,C.gold);txt('TAYLOR & SAM',W/2,124,12,C.pinkL);txt('SEE YOU JULY 10, 2027',W/2,148,9,C.ink);txt((S.newBest?'NEW BEST! ':'SCORE ')+sc,W/2,172,10,S.newBest?C.gold:C.ink);if(S.t>.8&&(S.t*2|0)%2===0)txt('TAP TO PLAY AGAIN',W/2,196,8,C.gold)}
-  else if(S.mode==='meet'&&S.mt<=0&&!last0()){box(60,96);txt('LEVEL '+(S.lv+1)+' CLEAR!',W/2,96,14,C.gold);if((S.t*2|0)%2===0)txt('PRESS SPACE OR TAP',W/2,128,9,C.ink)}
-  else if(S.mode==='pause'){box(100,60);txt('PAUSED',W/2,138,16,C.ink)}
+  else if(S.mode==='over'){box(70,130);txt('COLD FEET!',W/2,106,18,C.pinkL);txt('LEVEL '+(S.lv+1)+' · '+L.n,W/2,134,8,C.ink);txt((S.newBest?'NEW BEST! ':'SCORE ')+sc,W/2,158,11,S.newBest?C.gold:C.ink);if(S.t>.8&&(S.t*2|0)%2===0)txt(GO+' TO START OVER',W/2,186,9,C.gold)}
+  else if(S.mode==='win'){box(56,150);txt('YOU MADE IT!',W/2,94,18,C.gold);txt('TAYLOR & SAM',W/2,124,12,C.pinkL);txt('SEE YOU JULY 10, 2027',W/2,148,9,C.ink);txt((S.newBest?'NEW BEST! ':'SCORE ')+sc,W/2,172,10,S.newBest?C.gold:C.ink);if(S.t>.8&&(S.t*2|0)%2===0)txt(GO+' TO PLAY AGAIN',W/2,196,8,C.gold)}
+  else if(S.mode==='meet'&&S.mt<=0&&!last0()){box(60,96);txt('LEVEL '+(S.lv+1)+' CLEAR!',W/2,96,14,C.gold);if((S.t*2|0)%2===0)txt(GO,W/2,128,9,C.ink)}
+  else if(S.mode==='pause'){box(100,60);txt('PAUSED',W/2,130,16,C.ink);txt(GO+' TO KEEP GOING',W/2,148,8,C.gold)}
   ctx.restore();
 }
 

@@ -5,45 +5,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Taylor &amp; Sam</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400-italic.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jost@5/400.css">
+<link rel="stylesheet" href="fonts/wedding.css">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#101a33">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Taylor &amp; Sam">
+<meta property="og:description" content="July 10, 2027. Your invitation has the password.">
+<meta property="og:url" content="https://bulthuiswedding.com/">
+<meta property="og:image" content="https://bulthuiswedding.com/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
        font-family:"Jost","Helvetica Neue",Arial,sans-serif;color:#f7f2e8;
-       background:radial-gradient(ellipse at 50% 30%,#2a3a5e 0%,#1d2a45 55%,#141e33 100%)}
-  .gate{width:100%;max-width:420px;text-align:center}
+       background:#1d2a45 url(img/lake-night.svg) 50% 100%/cover no-repeat;min-height:100svh;padding-bottom:max(96px,14vh);overflow-x:hidden}
+  .gate{position:relative;width:100%;max-width:420px;text-align:center}
+  /* Fireflies over the lake */
+  .flies{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+  .flies i{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffe3a0;box-shadow:0 0 10px 3px rgba(242,193,78,.55);opacity:0;animation:fly 9s ease-in-out infinite}
+  @keyframes fly{0%,100%{opacity:0;transform:none}20%{opacity:.9}45%{opacity:.15;transform:translate(26px,-34px)}65%{opacity:.85}85%{opacity:0;transform:translate(-14px,-58px)}}
+  @keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+  form.no{animation:shake .35s}
   .kicker{letter-spacing:.32em;text-transform:uppercase;font-size:.75rem;color:#d9dcc6}
   h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:400;font-size:clamp(3rem,13vw,4.6rem);margin:.2em 0 .1em;color:#fff;line-height:1.1}
   h1 i{color:#e9cfd6;font-size:.8em}
-  .sub{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.3rem;margin-bottom:34px}
+  .sub{font-family:"Cormorant Garamond",Georgia,serif;font-size:1.3rem;margin-bottom:6px}
+  .days{min-height:1.5em;font-size:.85rem;letter-spacing:.08em;color:#d9dcc6;margin-bottom:20px}
   .leaf{display:flex;justify-content:center;margin:0 0 26px}
-  form{background:rgba(255,255,255,.05);border:1px solid rgba(233,207,214,.25);padding:28px 24px;border-radius:4px}
-  label{display:block;font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:#d9dcc6;margin-bottom:10px}
-  input[type=password]{width:100%;font:inherit;font-size:1.05rem;padding:13px 14px;border:1px solid rgba(233,207,214,.4);background:rgba(255,255,255,.95);color:#2a2a2a;border-radius:2px;text-align:center}
-  input[type=password]:focus{outline:2px solid #e9cfd6}
+  form{background:rgba(20,30,54,.82);border:1px solid rgba(233,207,214,.25);padding:28px 24px;border-radius:4px}
+  label{display:block;font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:#d9dcc6;margin-bottom:10px}
+  #pw{width:100%;font:inherit;font-size:1.05rem;padding:13px 14px;border:1px solid rgba(233,207,214,.4);background:rgba(255,255,255,.95);color:#2a2a2a;border-radius:2px;text-align:center;padding-left:62px;padding-right:62px}
+  #pw:focus{outline:2px solid #e9cfd6}
+  .field{position:relative}
+  #reveal{position:absolute;right:0;top:0;height:100%;width:auto;min-width:58px;margin:0;padding:0 10px;background:none;color:#6b2a40;letter-spacing:.04em;text-transform:none;font-size:.85rem}
+  button:focus-visible{outline:2px solid #e9cfd6;outline-offset:2px}
+  #reveal:focus-visible{outline-color:#9c3d5c;outline-offset:-4px}
   .remember{display:flex;gap:8px;align-items:center;justify-content:center;margin:14px 0 4px;font-size:.88rem;color:#d9dcc6}
   .remember input{accent-color:#9c3d5c}
   button{margin-top:16px;width:100%;font:inherit;font-size:.8rem;letter-spacing:.22em;text-transform:uppercase;padding:14px;border:0;border-radius:2px;background:#9c3d5c;color:#fff;cursor:pointer}
   button:hover{background:#86304d}
   button:disabled{opacity:.7;cursor:wait}
   .err{min-height:1.5em;margin-top:14px;color:#e9cfd6;font-style:italic;font-family:"Cormorant Garamond",Georgia,serif;font-size:1.15rem}
-  .help{margin-top:22px;font-size:.85rem;color:#b8bba3}
+  .help{display:inline-block;margin:18px 0 0;padding:4px 14px;border-radius:20px;background:rgba(20,30,54,.7);font-size:.88rem;color:#e4e6d6}
+  @media (max-height:720px){.leaf{display:none}h1{font-size:3rem}form{padding:20px}}
+  @media (prefers-reduced-motion:reduce){.flies{display:none}form.no{animation:none}}
 </style>
 </head>
 <body>
+<div class="flies" aria-hidden="true"><i style="left:8%;top:78%;animation-delay:-0s;animation-duration:9s"></i><i style="left:18%;top:64%;animation-delay:-3s;animation-duration:11s"></i><i style="left:31%;top:88%;animation-delay:-6s;animation-duration:10s"></i><i style="left:44%;top:82%;animation-delay:-2s;animation-duration:12s"></i><i style="left:61%;top:86%;animation-delay:-7s;animation-duration:9s"></i><i style="left:73%;top:72%;animation-delay:-4s;animation-duration:11s"></i><i style="left:84%;top:81%;animation-delay:-1s;animation-duration:10s"></i><i style="left:92%;top:66%;animation-delay:-5s;animation-duration:12s"></i></div>
 <main class="gate">
   <div class="kicker">The wedding of</div>
   <h1>Taylor <i>&amp;</i> Sam</h1>
   <div class="sub">July 10, 2027</div>
+  <div class="days" id="days"></div>
   <div class="leaf"><svg width="120" height="28" viewBox="0 0 120 28" aria-hidden="true"><path d="M2 14 H46 M74 14 H118" stroke="#8a9160" stroke-width="1"/><ellipse cx="54" cy="10" rx="8" ry="3" fill="#8a9160" transform="rotate(-30 54 10)"/><ellipse cx="66" cy="10" rx="8" ry="3" fill="#8a9160" transform="rotate(30 66 10)"/><circle cx="60" cy="16" r="3.5" fill="#c77a92"/></svg></div>
   <form id="gate">
     <label for="pw">Enter the password from your invitation</label>
-    <input type="password" id="pw" autocomplete="current-password" autofocus required>
+    <div class="field"><input type="password" id="pw" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="err" autofocus required><button type="button" id="reveal" aria-label="Show password" aria-pressed="false">Show</button></div>
     <div class="remember"><input type="checkbox" id="remember" checked><label for="remember" style="margin:0;letter-spacing:0;text-transform:none;font-size:.88rem">Remember me on this device</label></div>
     <button id="enter">Enter</button>
     <div class="err" id="err" role="alert"></div>
+    <noscript><p>This page needs JavaScript turned on to open.</p></noscript>
   </form>
   <p class="help">Can't find it? Reach out to Taylor or Sam.</p>
 </main>
@@ -68,8 +91,26 @@
 
   var form = document.getElementById("gate"), btn = document.getElementById("enter"), err = document.getElementById("err");
 
+  // Whole days until the wedding, on the guest's own calendar
+  (function(){
+    var now = new Date(), n = Math.round((Date.UTC(2027, 6, 10) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+    document.getElementById("days").textContent = n > 1 ? n + " days to go" : n === 1 ? "Tomorrow!" : n === 0 ? "Today's the day!" : "Happily married";
+  })();
+
+  var reveal = document.getElementById("reveal"), pwBox = document.getElementById("pw");
+  reveal.addEventListener("click", function(){
+    var on = pwBox.type === "password";
+    pwBox.type = on ? "text" : "password";
+    reveal.textContent = on ? "Hide" : "Show";
+    reveal.setAttribute("aria-label", on ? "Hide password" : "Show password");
+    reveal.setAttribute("aria-pressed", on);
+  });
+  form.addEventListener("animationend", function(){ form.classList.remove("no"); });
+
   form.addEventListener("submit", async function(e){
     e.preventDefault();
+    // Browsers only allow decryption over https; don't blame the guest's password for that
+    if (!(window.crypto && crypto.subtle)) { err.textContent = "This browser can't open the site. Please try https://bulthuiswedding.com in an up-to-date browser."; return; }
     var pw = document.getElementById("pw").value;
     btn.disabled = true; btn.textContent = "Opening…"; err.textContent = "";
     try {
@@ -79,12 +120,14 @@
     } catch(x) {
       err.textContent = "That password didn't work. Please try again.";
       btn.disabled = false; btn.textContent = "Enter";
+      form.classList.add("no"); pwBox.focus(); pwBox.select();
     }
   });
 
   // Auto sign-in: a saved password, or a link like bulthuiswedding.com/#p=password (good for a QR code)
   (async function(){
-    var fromLink = /^#p=/.test(location.hash) ? decodeURIComponent(location.hash.slice(3)) : "";
+    var fromLink = /^#p=/.test(location.hash) ? location.hash.slice(3) : "";
+    try { fromLink = decodeURIComponent(fromLink); } catch(x) {} // a stray % in the link shouldn't stop sign-in
     if (fromLink) history.replaceState(null, "", location.pathname + location.search);
     var saved = ""; try { saved = localStorage.getItem(STORE) || ""; } catch(e){}
     var tries = [fromLink, saved].filter(Boolean);
