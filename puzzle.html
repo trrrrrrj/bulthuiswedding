@@ -246,7 +246,8 @@ function layout(){
 }
 function bounds(){ // visible area in puzzle units, minus a margin
   const {s, ox, oy, w, h} = view, m = 4/s;
-  return [-ox/s + m + pad, -oy/s + m + pad, (w-ox)/s - m - cw - pad, (h-oy)/s - m - ch - pad];
+  // never tighter than the frame itself, or edge pieces couldn't reach their spots
+  return [Math.min(0, -ox/s + m + pad), Math.min(0, -oy/s + m + pad), Math.max(W - cw, (w-ox)/s - m - cw - pad), Math.max(H - ch, (h-oy)/s - m - ch - pad)];
 }
 function clampAll(){
   const [x0,y0,x1,y1] = bounds();
