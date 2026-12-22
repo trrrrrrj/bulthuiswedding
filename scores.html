@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#101a33">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Michigan Scoreboard">
-<meta property="og:description" content="Live scores for Michigan's teams, so nobody has to miss a game.">
+<meta property="og:description" content="Live scores for Detroit's teams and the Wolverines, so nobody has to miss a game.">
 <meta property="og:url" content="https://bulthuiswedding.com/scores.html">
 <meta property="og:image" content="https://bulthuiswedding.com/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -76,21 +76,11 @@ const API = 'https://site.api.espn.com/apis/site/v2/sports/';
 // The teams shown, in order. id is ESPN's own number for the team; it differs by league.
 const PRO = [['Lions','football/nfl',8,'#0076b6'],['Tigers','baseball/mlb',6,'#fa4616'],['Red Wings','hockey/nhl',5,'#ce1126'],['Pistons','basketball/nba',8,'#c8102e']];
 const FB = 'football/college-football', MBB = 'basketball/mens-college-basketball', WBB = 'basketball/womens-college-basketball', HKY = 'hockey/mens-college-hockey', BSB = 'baseball/college-baseball';
-const SPORT = {[FB]:'Football', [MBB]:"Men's basketball", [WBB]:"Women's basketball", [HKY]:"Men's hockey", [BSB]:'Baseball'};
-// College baseball uses its own numbers
-const BSB_ID = {130:89, 127:88, 2117:328, 2199:349, 2711:463, 2473:412};
-const SCHOOLS = [
-  ['Michigan','michigan',130,'#ffcb05',[FB,MBB,WBB,HKY,BSB]],
-  ['Michigan State','state',127,'#3f9b6d',[FB,MBB,WBB,HKY,BSB]],
-  ['Central Michigan','more',2117,'#a8324a',[FB,MBB,WBB,BSB]],
-  ['Eastern Michigan','more',2199,'#1f9068',[FB,MBB,WBB,BSB]],
-  ['Western Michigan','more',2711,'#b5a167',[FB,MBB,WBB,HKY,BSB]],
-  ['Oakland','more',2473,'#b59a57',[MBB,WBB,BSB]],
-  ['Detroit Mercy','more',2174,'#d0455f',[MBB,WBB]],
-];
+// University of Michigan. ESPN numbers baseball teams differently from its other college sports.
+const COLLEGE = [['Football',FB,130],["Men's basketball",MBB,130],["Women's basketball",WBB,130],["Men's hockey",HKY,130],['Baseball',BSB,89]];
 const TEAMS = PRO.map(([name, league, id, color]) => ({name, league, id, color, group:'detroit', sport:league.split('/')[1].toUpperCase()}))
-  .concat(SCHOOLS.flatMap(([name, group, id, color, leagues]) => leagues.map(league => ({name, league, id:league === BSB ? BSB_ID[id] : id, color, group, sport:SPORT[league]}))));
-const GROUPS = [['all','All teams'],['detroit','Detroit'],['michigan','Michigan'],['state','Michigan State'],['more','More schools']];
+  .concat(COLLEGE.map(([sport, league, id]) => ({name:'Michigan', league, id, color:'#ffcb05', group:'michigan', sport})));
+const GROUPS = [['all','All teams'],['detroit','Detroit'],['michigan','Michigan']];
 
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -149,9 +139,9 @@ function card(t, games, live){
   return c;
 }
 function draw(){
-  const shown = TEAMS.filter(t => group === 'all' || t.group === group), seen = new Set(), live = [], rest = [];
+  const shown = TEAMS.filter(t => group === 'all' || t.group === group), live = [], rest = [];
   for (const t of shown){
-    if (t.live && !seen.has(t.league + t.live.id)){ seen.add(t.league + t.live.id); live.push(card(t, [t.live], true)); } // rivals playing each other: one card
+    if (t.live) live.push(card(t, [t.live], true));
     const games = [t.last, t.live && t.next && t.live.id === t.next.id ? null : t.next].filter(Boolean);
     if (games.length) rest.push(card(t, games));
     else if (t.failed){ const c = card(t, []); c.append(el('p', 'quiet', "Couldn't load this team right now.")); rest.push(c); }
