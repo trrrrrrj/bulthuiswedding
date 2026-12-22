@@ -16,11 +16,52 @@ If `private/site.html` is missing (new computer), recreate it:
 
     .venv/bin/python tools/lock.py unlock
 
+## Blanks still to fill in
+
+Everything here is in `private/site.html`. Until it's filled in, guests see a
+"coming soon" line or nothing at all, never an empty template.
+
+In `CONFIG`, near the bottom: `rsvpUrl` (see RSVPs below), `rsvpBy`,
+`contactEmail` and the `registry` links.
+
+In the page itself (search for the heading): the venue's street address, the
+hotel block, and the answers about kids and parking.
+
+## Photos
+
+The gallery's photos live in `private/photos/`. Locking packs them inside the
+encrypted page, so only guests with the password can see them; unlocking puts
+the files back. Keep each one around 1200 pixels on its long side and under
+about 150 KB, because the password page has to download them all.
+
+(The three puzzle photos in `img/` are public, like the puzzle itself.)
+
+## Wedding party
+
+The section has four cards for each side and is hidden from guests until a card
+is ready. Open `bulthuiswedding.com/?preview=party` to see the whole template.
+To finish a card, edit it in `private/site.html` and delete the word
+`data-todo` from it.
+
+## Shared art and fonts
+
+`img/lake-night.svg` is the lake scene on the password page, the wedding site
+and the 404 page. `img/share.jpg` is the preview people see when the link is
+texted. Fonts are in `fonts/`, so no page loads them from another company.
+
+## Michigan scoreboard
+
+`scores.html` is public, like the games. It reads scores straight from ESPN's
+free feed, which ESPN doesn't officially support: if scores stop loading one
+day, the feed has probably changed. To add or remove a team, edit the lists at
+the top of its script.
+
 # RSVPs
 
 The RSVP form sends each reply to a Google Sheet you own; `tools/rsvp.gs` is
-the script that saves them. Until `rsvpUrl` is filled in, the form runs in
-test mode and saves nothing.
+the script that saves them. Until `rsvpUrl` is filled in, guests see "RSVPs
+open soon" instead of the form. To try the form before then, open
+`bulthuiswedding.com/?preview=rsvp`; it saves nothing.
 
 One-time setup:
 
@@ -41,7 +82,14 @@ One-time setup:
        .venv/bin/python tools/lock.py lock
 
 7. Test it: send an RSVP on the live site and check that a row appears in
-   the "RSVPs" tab (it's created with the first reply). Delete the test row.
+   the "RSVPs" tab and the "Guest list" tab (both are created with the first
+   reply). Then delete the test row from "RSVPs", and in Apps Script pick
+   `updateGuestList` and click **Run** to refresh the list.
+
+"Guest list" shows each person's latest answer once, with the headcount and
+dinner totals at the top. It's rebuilt after every RSVP, so don't type in it.
+If a party picks one dinner, it counts for everyone in that party; for "Mixed",
+read their note.
 
 Each RSVP emails you a summary. To turn that off, set `NOTIFY = false` in the
 script and redeploy. If a guest RSVPs twice, both rows are kept and the newer

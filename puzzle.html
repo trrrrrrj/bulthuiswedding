@@ -5,9 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Taylor &amp; Sam · A Little Puzzle</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/400-italic.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jost@5/400.css">
+<link rel="stylesheet" href="fonts/wedding.css">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#0f1730">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Taylor &amp; Sam · A Little Puzzle">
+<meta property="og:description" content="Three photos to piece together. How fast can you go?">
+<meta property="og:url" content="https://bulthuiswedding.com/puzzle.html">
+<meta property="og:image" content="https://bulthuiswedding.com/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:dark;--bg:#0f1730;--panel:#18223f;--rose:#9c3d5c;--blush:#e9cfd6;--sage:#d9dcc6;--ink:#f7f2e8;--dim:#b8bba3}
 *{box-sizing:border-box;min-width:0}
@@ -65,6 +72,28 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;displa
 .lb li.me{background:rgba(156,61,92,.25)}
 .lb li.empty{display:block;color:var(--dim);text-align:center}
 .lb .row{display:flex;justify-content:center}
+.lvl .tick{position:absolute;left:-6px;bottom:-6px;width:18px;height:18px;border-radius:9px;background:#6b7a35;color:#fff;font-size:.7rem;line-height:18px;letter-spacing:0;text-align:center}
+.back{color:var(--sage);text-decoration:none;font-size:.85rem;white-space:nowrap}
+.back:hover{color:var(--ink)}
+a:focus-visible{outline:2px solid var(--blush);outline-offset:3px}
+.brand{display:flex;align-items:baseline;gap:14px}
+.card .more{margin:16px 0 0;font-size:.9rem}
+.card .more a{color:var(--blush)}
+@media (max-width:600px){
+  header{padding:8px 10px;gap:6px 10px}
+  h1{font-size:1.35rem}
+  .brand{gap:10px}
+  .stats{font-size:.72rem;letter-spacing:.06em;gap:10px}
+  .stats .lvstat{display:none}
+  .ctrls{gap:5px}
+  .sep{display:none}
+  header button{letter-spacing:0;font-size:.68rem;padding:0 6px;flex:none}
+  header .lvl{padding:3px;margin-right:3px;min-width:0}
+  header>.ctrls{width:100%;justify-content:space-between}
+  header>.ctrls>.ctrls{flex-wrap:nowrap}
+}
+#sound{font-size:1rem;letter-spacing:0;background:transparent;border-color:rgba(233,207,214,.4)}
+#sound[aria-pressed=false]{text-decoration:line-through;opacity:.6}
 .hint{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;width:max-content;max-width:calc(100% - 24px);margin:0;padding:6px 14px;border-radius:20px;background:rgba(15,23,48,.85);text-align:center;font-size:.82rem;color:var(--dim);pointer-events:none;transition:opacity .6s}
 /* No text selection, long-press menu or tap flash while dragging pieces on a phone; the name box stays usable. */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -74,14 +103,16 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 </head>
 <body>
 <header>
-  <h1><a href="./" title="Back to the wedding site">Taylor <i>&amp;</i> Sam</a></h1>
-  <div class="stats" aria-live="polite"><span>Level <b id="lvlNow">1 / 3</b></span><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00</b></span></div>
+  <div class="brand"><h1>Taylor <i>&amp;</i> Sam</h1><a class="back" href="./" aria-label="Back to the wedding site">← Back</a></div>
+  <div class="stats"><span class="lvstat">Level <b id="lvlNow">1 / 3</b></span><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00</b></span></div>
   <div class="ctrls">
     <div class="ctrls" role="group" aria-label="Level" id="levels"></div>
     <span class="sep" aria-hidden="true"></span>
     <button type="button" id="peek" aria-pressed="false">Peek</button>
+    <button type="button" id="edges" aria-pressed="false" title="Fade everything but the border pieces">Edges</button>
     <button type="button" id="shuffle">Shuffle</button>
-    <button type="button" id="scores" aria-haspopup="dialog" hidden>Leaderboard</button>
+    <button type="button" id="sound" aria-pressed="true" aria-label="Sound" title="Sound">♪</button>
+    <button type="button" id="scores" aria-haspopup="dialog" aria-label="Leaderboard" hidden>Times</button>
   </div>
 </header>
 <div id="stage">
@@ -105,6 +136,7 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
         <button type="button" id="again">Play again</button>
         <button type="button" id="look">Admire it</button>
       </div>
+      <p class="more"><a href="race-to-the-altar.html">Try the other game, Race to the Altar</a></p>
     </div>
   </div>
   <div class="lb" id="lb" hidden>
@@ -135,7 +167,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let img, W, H, cols, rows, cw, ch, pad, pieces = [], order = [];
 let view = {s:1, ox:0, oy:0, w:0, h:0, dpr:1};
-let drag = null, peek = false, done = false, started = 0, elapsed = 0, timer = 0;
+let drag = null, peek = false, edgesOnly = false, muted = store('ts-puzzle-muted') === '1', done = false, started = 0, elapsed = 0, timer = 0;
 let size = 12; // set from the level
 let confetti = [], raf = 0, dirty = true;
 
@@ -244,6 +276,7 @@ function scatter(){
 }
 
 // ---------- drawing ----------
+const faded = p => edgesOnly && p.e.every(Boolean); // border pieces have at least one flat side
 function draw(){
   const {s, ox, oy, dpr} = view;
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -262,10 +295,12 @@ function draw(){
   if (done) ctx.drawImage(img, 0, 0, W, H); // finished: show the photo without seams
   for (const p of order) if (!p.placed){
     const lifted = drag && drag.p === p;
+    ctx.globalAlpha = faded(p) ? .15 : 1;
     ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = (lifted ? 22 : 8)*dpr; ctx.shadowOffsetY = (lifted ? 10 : 3)*dpr;
     ctx.drawImage(p.can, p.x - pad, p.y - pad);
     ctx.shadowColor = 'transparent';
   }
+  ctx.globalAlpha = 1;
   // confetti hearts (screen space)
   if (confetti.length){
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -307,7 +342,7 @@ cvs.addEventListener('pointerdown', e => {
   const [x,y] = toPuzzle(e);
   for (let i=order.length-1;i>=0;i--){
     const p = order[i];
-    if (p.placed || !hit(p,x,y)) continue;
+    if (p.placed || faded(p) || !hit(p,x,y)) continue;
     order.splice(i,1); order.push(p);
     drag = {p, dx:x - p.x, dy:y - p.y, id:e.pointerId};
     cvs.setPointerCapture(e.pointerId); cvs.style.cursor = 'grabbing';
@@ -324,7 +359,7 @@ cvs.addEventListener('pointermove', e => {
     dirty = true;
   } else if (!drag && !done){
     const [x,y] = toPuzzle(e);
-    cvs.style.cursor = order.some(p => !p.placed && hit(p,x,y)) ? 'grab' : 'default';
+    cvs.style.cursor = order.some(p => !p.placed && !faded(p) && hit(p,x,y)) ? 'grab' : 'default';
   }
 });
 function release(e){
@@ -334,6 +369,8 @@ function release(e){
   if (Math.hypot(p.x - p.tx, p.y - p.ty) < tol){
     p.x = p.tx; p.y = p.ty; p.placed = true; click();
     stats();
+    // border finished: bring the middle pieces back
+    if (edgesOnly && pieces.every(q => q.placed || faded(q))) setEdges(false);
     if (pieces.every(q => q.placed)) win();
   }
   dirty = true;
@@ -354,9 +391,10 @@ function stats(){
 function win(){
   done = true; clearInterval(timer); elapsed = (performance.now() - started)/1000;
   $('time').textContent = fmt(elapsed);
-  const key = `ts-puzzle-best-${level}-${size}`, prev = +localStorage.getItem(key) || 0;
+  const key = `ts-puzzle-best-${level}-${size}`, prev = +store(key) || 0;
   const record = !prev || elapsed < prev;
-  if (record) localStorage.setItem(key, elapsed.toFixed(1));
+  if (record) store(key, elapsed.toFixed(1));
+  renderLevels();
   const last = level === LEVELS.length;
   $('winT').innerHTML = last ? 'Happily <i>ever after</i>' : 'A perfect <i>match</i>';
   $('winLvl').textContent = last ? `Level ${level} done. You've finished every level!` : `Level ${level} done.`;
@@ -373,7 +411,9 @@ function win(){
   setTimeout(() => { $('win').hidden = false; (last ? $('again') : $('next')).focus(); }, reduced ? 0 : 900);
 }
 let actx;
-function click(){ // little wooden "tock" when a piece lands
+function click(){
+  if (muted) return;
+  // little wooden "tock" when a piece lands
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
@@ -385,6 +425,11 @@ function click(){ // little wooden "tock" when a piece lands
 
 $('shuffle').addEventListener('click', () => { if (done) build(); else { order.sort(() => Math.random() - .5); scatter(); } });
 $('peek').addEventListener('click', () => { peek = !peek; $('peek').setAttribute('aria-pressed', peek); dirty = true; });
+function setEdges(on){ edgesOnly = on; $('edges').setAttribute('aria-pressed', on); dirty = true; }
+$('edges').addEventListener('click', () => setEdges(!edgesOnly));
+function showSound(){ $('sound').setAttribute('aria-pressed', !muted); }
+$('sound').addEventListener('click', () => { muted = !muted; store('ts-puzzle-muted', muted ? '1' : '0'); showSound(); });
+showSound();
 $('again').addEventListener('click', build);
 $('next').addEventListener('click', () => loadLevel(level + 1));
 $('look').addEventListener('click', () => { $('win').hidden = true; confetti = []; });
@@ -466,7 +511,8 @@ LEVELS.forEach((L, i) => {
   b.type = 'button'; b.className = 'lvl'; b.dataset.level = n;
   const im = document.createElement('img'); im.src = L.src; im.alt = '';
   const num = document.createElement('span'); num.className = 'num'; num.innerHTML = `<span>${n}</span>`;
-  b.append(im, num); $('levels').append(b);
+  const tick = document.createElement('span'); tick.className = 'tick'; tick.textContent = '✓'; tick.hidden = true;
+  b.append(im, num, tick); $('levels').append(b);
   b.addEventListener('click', () => { if (n !== level || !img) loadLevel(n); });
   const lb = document.createElement('button');
   lb.type = 'button'; lb.dataset.lblvl = n; lb.textContent = `Level ${n}`; lb.title = `${L.pieces} pieces`;
@@ -476,7 +522,9 @@ function renderLevels(){
   document.querySelectorAll('[data-level]').forEach(b => {
     const n = +b.dataset.level, locked = n > unlocked;
     b.disabled = locked; b.setAttribute('aria-pressed', n === level);
-    const label = `Level ${n}: ${LEVELS[n - 1].name}, ${LEVELS[n - 1].pieces} pieces`;
+    const best = +store(`ts-puzzle-best-${n}-${LEVELS[n - 1].pieces}`) || 0;
+    b.querySelector('.tick').hidden = !best;
+    const label = `Level ${n}: ${LEVELS[n - 1].name}, ${LEVELS[n - 1].pieces} pieces` + (best ? `, finished, best time ${fmt(best)}` : '');
     b.setAttribute('aria-label', locked ? `Level ${n}, locked: finish level ${n - 1} to unlock it` : label);
     b.title = locked ? `Finish level ${n - 1} to unlock` : label;
   });
@@ -484,7 +532,7 @@ function renderLevels(){
 }
 function loadLevel(n){
   if (n > unlocked) return;
-  level = n; store('ts-puzzle-level', n); renderLevels();
+  level = n; store('ts-puzzle-level', n); renderLevels(); setEdges(false);
   const next = new Image();
   next.onload = () => {
     if (level !== n) return; // a different level was picked while this one loaded
