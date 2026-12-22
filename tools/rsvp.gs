@@ -8,8 +8,14 @@
  *
  * Each RSVP lands as one row in a tab named "RSVPs". If someone RSVPs twice,
  * both rows are kept; the newer row is their latest answer.
+ *
+ * A second tab, "Guest list", is rebuilt after every RSVP. It shows each
+ * person's latest answer once, with headcount and dinner totals at the top.
+ * Don't type in that tab, because your changes would be overwritten. To fix
+ * or remove a reply, edit the "RSVPs" tab, then run updateGuestList.
  */
 const TAB = 'RSVPs';
+const LIST_TAB = 'Guest list';
 
 // Email you (the Sheet's owner) each time an RSVP comes in. Set to false to turn off.
 const NOTIFY = true;
@@ -47,6 +53,49 @@ function clean_(v) {
   return s;
 }
 
+// Rebuild the "Guest list" tab from the "RSVPs" tab. You can also run this by hand.
+function updateGuestList() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const col = key => FIELDS.findIndex(f => f[0] === key) + 1; // column 0 is Received
+  const NAME = col('name'), EMAIL = col('email'), ATT = col('attending'), SIZE = col('partySize'), MEAL = col('meal');
+
+  // Same name and email = same person. Later rows replace earlier ones.
+  const latest = {};
+  sheet_().getDataRange().getValues().slice(1).forEach(r => {
+    if (!String(r[NAME]).trim()) return;
+    latest[[r[NAME], r[EMAIL]].join('|').toLowerCase()] = r;
+  });
+  const byName = (a, b) => String(a[NAME]).localeCompare(String(b[NAME]));
+  const all = Object.keys(latest).map(k => latest[k]);
+  const yes = all.filter(r => r[ATT] === 'Yes').sort(byName);
+  const no = all.filter(r => r[ATT] !== 'Yes').sort(byName);
+
+  const guests = r => Number(r[SIZE]) || 1;
+  const meals = {};
+  yes.forEach(r => { const m = r[MEAL] || 'No choice yet'; meals[m] = (meals[m] || 0) + guests(r); });
+
+  const width = FIELDS.length + 1;
+  const pad = a => a.concat(Array(width - a.length).fill(''));
+  const top = [
+    ['Guests coming', yes.reduce((n, r) => n + guests(r), 0)],
+    ['Replies: yes', yes.length],
+    ['Replies: no', no.length],
+    ['', ''],
+    ['Dinner', 'Guests'],
+  ].concat(Object.keys(meals).sort().map(m => [m, meals[m]]), [['', '']]).map(pad);
+  const head = ['Received'].concat(FIELDS.map(f => f[1]));
+  // Clean the text again: reading a cell drops the mark that stops it running as a formula.
+  const people = yes.concat(no).map(r => r.map((v, i) => i === 0 || i === SIZE ? v : clean_(v)));
+
+  const sh = ss.getSheetByName(LIST_TAB) || ss.insertSheet(LIST_TAB, 0);
+  sh.clear();
+  const rows = top.concat([head], people);
+  sh.getRange(1, 1, rows.length, width).setValues(rows);
+  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  sh.getRange(5, 1, 1, 2).setFontWeight('bold');
+  sh.getRange(top.length + 1, 1, 1, width).setFontWeight('bold');
+}
+
 function doPost(e) {
   const p = (e && e.parameter) || {};
 
@@ -58,12 +107,14 @@ function doPost(e) {
   if (!name || !email || (attending !== 'Yes' && attending !== 'No')) {
     return ContentService.createTextOutput('missing fields');
   }
-  if (attending === 'No') row[3] = '0';
+  row[3] = attending === 'No' ? 0 : Math.min(6, Math.max(1, Math.floor(Number(row[3])) || 1));
 
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
     sheet_().appendRow([new Date()].concat(row));
+    // The RSVP is already saved; trouble with the list shouldn't lose it.
+    try { updateGuestList(); } catch (err) { console.error('Guest list failed: ' + err); }
   } finally {
     lock.releaseLock();
   }

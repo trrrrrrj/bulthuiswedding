@@ -82,7 +82,14 @@ One-time setup:
        .venv/bin/python tools/lock.py lock
 
 7. Test it: send an RSVP on the live site and check that a row appears in
-   the "RSVPs" tab (it's created with the first reply). Delete the test row.
+   the "RSVPs" tab and the "Guest list" tab (both are created with the first
+   reply). Then delete the test row from "RSVPs", and in Apps Script pick
+   `updateGuestList` and click **Run** to refresh the list.
+
+"Guest list" shows each person's latest answer once, with the headcount and
+dinner totals at the top. It's rebuilt after every RSVP, so don't type in it.
+If a party picks one dinner, it counts for everyone in that party; for "Mixed",
+read their note.
 
 Each RSVP emails you a summary. To turn that off, set `NOTIFY = false` in the
 script and redeploy. If a guest RSVPs twice, both rows are kept and the newer
