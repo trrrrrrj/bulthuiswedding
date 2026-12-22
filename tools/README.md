@@ -16,11 +16,29 @@ If `private/site.html` is missing (new computer), recreate it:
 
     .venv/bin/python tools/lock.py unlock
 
+## Blanks still to fill in
+
+Everything here is in `private/site.html`. Until it's filled in, guests see a
+"coming soon" line or nothing at all, never an empty template.
+
+In `CONFIG`, near the bottom: `rsvpUrl` (see RSVPs below), `rsvpBy`,
+`contactEmail` and the `registry` links.
+
+In the page itself (search for the heading): the venue's street address, the
+hotel block, and the answers about kids and parking.
+
+## Shared art and fonts
+
+`img/lake-night.svg` is the lake scene on the password page, the wedding site
+and the 404 page. `img/share.jpg` is the preview people see when the link is
+texted. Fonts are in `fonts/`, so no page loads them from another company.
+
 # RSVPs
 
 The RSVP form sends each reply to a Google Sheet you own; `tools/rsvp.gs` is
-the script that saves them. Until `rsvpUrl` is filled in, the form runs in
-test mode and saves nothing.
+the script that saves them. Until `rsvpUrl` is filled in, guests see "RSVPs
+open soon" instead of the form. To try the form before then, open
+`bulthuiswedding.com/?preview=rsvp`; it saves nothing.
 
 One-time setup:
 
