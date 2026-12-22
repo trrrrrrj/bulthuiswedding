@@ -25,6 +25,7 @@ h1{font:400 clamp(1.5rem,4vw,2.1rem)/1.1 "Cormorant Garamond",Georgia,serif;marg
 h1 i{color:var(--blush)}
 h1 a{color:inherit;text-decoration:none}
 .stats{font-size:.78rem;letter-spacing:.18em;text-transform:uppercase;color:var(--sage);display:flex;gap:16px}
+#time{display:inline-block;min-width:4.4em}
 .stats b{font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
 .ctrls{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 button{font:inherit;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink);background:transparent;border:1px solid rgba(233,207,214,.4);border-radius:2px;min-height:40px;padding:0 12px;cursor:pointer}
@@ -104,7 +105,7 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 <body>
 <header>
   <div class="brand"><h1>Taylor <i>&amp;</i> Sam</h1><a class="back" href="./" aria-label="Back to the wedding site">← Back</a></div>
-  <div class="stats"><span class="lvstat">Level <b id="lvlNow">1 / 3</b></span><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00</b></span></div>
+  <div class="stats"><span class="lvstat">Level <b id="lvlNow">1 / 3</b></span><span>Pieces <b id="count">0 / 0</b></span><span>Time <b id="time">0:00.00</b></span></div>
   <div class="ctrls">
     <div class="ctrls" role="group" aria-label="Level" id="levels"></div>
     <span class="sep" aria-hidden="true"></span>
@@ -379,21 +380,22 @@ cvs.addEventListener('pointerup', release);
 cvs.addEventListener('pointercancel', release);
 
 // ---------- game flow ----------
-function fmt(sec){ const m = Math.floor(sec/60), s = Math.floor(sec%60); return `${m}:${String(s).padStart(2,'0')}`; }
+// m:ss.hh, counted in whole hundredths so rounding can never show 60 seconds
+function fmt(sec){ const h = Math.round(sec*100), p = n => String(n).padStart(2,'0'); return `${Math.floor(h/6000)}:${p(Math.floor(h/100)%60)}.${p(h%100)}`; }
 function startClock(){
   started = performance.now();
-  timer = setInterval(() => { elapsed = (performance.now() - started)/1000; $('time').textContent = fmt(elapsed); }, 250);
+  timer = setInterval(() => { elapsed = (performance.now() - started)/1000; $('time').textContent = fmt(elapsed); }, 40);
 }
 function stats(){
   $('count').textContent = `${pieces.filter(p => p.placed).length} / ${pieces.length}`;
-  if (!started) $('time').textContent = '0:00';
+  if (!started) $('time').textContent = fmt(0);
 }
 function win(){
-  done = true; clearInterval(timer); elapsed = (performance.now() - started)/1000;
+  done = true; clearInterval(timer); elapsed = Math.round((performance.now() - started)/10)/100;
   $('time').textContent = fmt(elapsed);
   const key = `ts-puzzle-best-${level}-${size}`, prev = +store(key) || 0;
   const record = !prev || elapsed < prev;
-  if (record) store(key, elapsed.toFixed(1));
+  if (record) store(key, elapsed.toFixed(2));
   renderLevels();
   const last = level === LEVELS.length;
   $('winT').innerHTML = last ? 'Happily <i>ever after</i>' : 'A perfect <i>match</i>';
@@ -480,7 +482,7 @@ $('post').addEventListener('submit', e => {
   if ($('post').dataset.sent) return;
   $('post').dataset.sent = '1';
   try { localStorage.setItem('ts-puzzle-name', name); } catch {}
-  const entry = {game:'puzzle', name, seconds:Math.round(elapsed*10)/10, pieces:size, level};
+  const entry = {game:'puzzle', name, seconds:elapsed, pieces:size, level};
   $('postBtn').disabled = true; $('postBtn').textContent = 'Posting…';
   fetch(BOARD_URL, {method:'POST', body:JSON.stringify(entry)}).then(r => r.json()).then(d => {
     if (!d.ok) throw d;

@@ -136,7 +136,7 @@ function doPost(e) {
     if (!level) return json_({ ok: false, error: 'level' });
     const pieces = LEVEL_PIECES[level - 1];
     if (Math.floor(Number(d.pieces)) !== pieces) return json_({ ok: false, error: 'pieces' });
-    const seconds = Math.round(Number(d.seconds) * 10) / 10;
+    const seconds = Math.round(Number(d.seconds) * 100) / 100;
     // Faster than one second a piece isn't a real solve.
     if (!isFinite(seconds) || seconds < pieces || seconds > MAX_SECONDS) return json_({ ok: false, error: 'seconds' });
     // The leading ' keeps Sheets from reading a name as a number or formula.
