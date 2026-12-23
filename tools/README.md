@@ -50,6 +50,10 @@ from the `PLACES` list near the bottom of `private/site.html`: edit the words
 there, or copy an entry and change `x` and `y` to add a place. If a place
 changes, update the written list under the map too.
 
+The choose-your-own-adventure story is the `SCENES` list right below it. Each
+scene is one place, with the words guests read and the choices that lead on. To
+add a place to the story, give it a pin in `PLACES` first.
+
 ## Shared art and fonts
 
 `img/share.jpg` is the preview people see when the link is
