@@ -43,6 +43,13 @@ is ready. Open `bulthuiswedding.com/?preview=party` to see the whole template.
 To finish a card, edit it in `private/site.html` and delete the word
 `data-todo` from it.
 
+## The map
+
+The illustrated map in Things to Do is drawn in the page itself. Its pins come
+from the `PLACES` list near the bottom of `private/site.html`: edit the words
+there, or copy an entry and change `x` and `y` to add a place. If a place
+changes, update the written list under the map too.
+
 ## Shared art and fonts
 
 `img/share.jpg` is the preview people see when the link is
