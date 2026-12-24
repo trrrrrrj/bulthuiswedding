@@ -51,7 +51,14 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .touch button{flex:1;min-height:64px;font-size:12px}
 .touch button::after{content:attr(aria-label)}
 .frame canvas,.frame .touch,.frame .btns{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.touch button,.btns button{touch-action:manipulation}
+/* Two thumbs on Jump and Duck look like a pinch, and quick taps like a double-tap, so no zooming on the game.
+   If the page does get zoomed in, .zoomed lifts this so it can be pinched back out from anywhere. */
+.frame{touch-action:pan-y}
+.touch,.touch button{touch-action:none}
+.zoomed .frame,.zoomed .frame canvas,.zoomed .touch,.zoomed .touch button{touch-action:auto}
+/* Touch screens: keep the game short enough that Jump and Duck fit on screen under it (the canvas is 2:1). */
+@media (pointer:coarse){.cab{max-width:min(960px,calc((100vh - 310px)*2));max-width:min(960px,calc((100svh - 310px)*2))}}
+@media (pointer:coarse) and (max-height:560px){.cab{max-width:min(960px,calc((100vh - 125px)*2));max-width:min(960px,calc((100svh - 125px)*2))}.now{flex-wrap:nowrap}.now b{flex:none}.now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media (pointer:coarse){.touch{display:flex}.keys{display:none}.btns{width:100%}.btns button{flex:1}}
 </style>
 <header>
@@ -152,7 +159,7 @@ const list=document.getElementById('list'),list2=document.getElementById('list2'
 function renderList(cur){const card=(l,i)=>`<li class="${i<cur?'done':''} ${i===cur?'now':''}"><button type="button" data-i="${i}"><b>Level ${i+1} · ${l.n}</b>${l.t}<i>▶ ${i%2?'Taylor runs to Sam':'Sam runs to Taylor'}</i></button></li>`;list.innerHTML=card(LV[0],0);list2.innerHTML=LV.slice(1).map((l,k)=>card(l,k+1)).join('')}
 renderList(-1);
 pickBtn.addEventListener('click',()=>{const open=more.hidden;more.hidden=!open;pickBtn.setAttribute('aria-expanded',open);pickBtn.textContent=open?'Hide levels ▴':'Pick a level ▾'});
-document.querySelector('.levels').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;startAt(+b.dataset.i);cv.scrollIntoView({behavior:'smooth',block:'center'})});
+document.querySelector('.levels').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;startAt(+b.dataset.i);if(!touchUI)cv.scrollIntoView({behavior:'smooth',block:'center'})});
 const lvN=document.getElementById('lvN'),lvT=document.getElementById('lvT');
 function showLevel(i){lvN.textContent='Level '+(i+1);lvT.textContent=LV[i].t}
 
@@ -193,7 +200,7 @@ function enterLevel(i){S.lv=i;S.lvDist=0;S.ls=0;S.meet=null;S.obs=[];S.gets=[];S
 
 /* input */
 let duckHeld=false;
-function startAt(i){if(BOARD_URL&&i===0)loadBoard();reset();S.from=i;hidePost();enterLevel(i)}
+function startAt(i){if(BOARD_URL&&i===0)loadBoard();reset();S.from=i;hidePost();enterLevel(i);if(touchUI)showGame()}
 function jump(){
   if(S.mode==='title'||(S.mode==='win'&&S.t>.8)){startAt(0);return}
   if(S.mode==='over'&&S.t>.8){startAt(0);return}
@@ -220,6 +227,13 @@ document.getElementById('tJump').addEventListener('pointerdown',e=>{e.preventDef
 tD.addEventListener('pointerdown',e=>{e.preventDefault();duck(true)});
 for(const ev of['pointerup','pointerleave','pointercancel'])tD.addEventListener(ev,()=>duck(false));
 for(const el of document.querySelectorAll('#game,.touch'))el.addEventListener('contextmenu',e=>e.preventDefault());
+// Touch screens: scroll so the picture and both buttons are on screen when a run starts.
+function showGame(){const a=cv.getBoundingClientRect(),b=tD.getBoundingClientRect();if(a.top<0||b.bottom>innerHeight)scrollTo({top:scrollY+a.top-6,behavior:'smooth'})}
+// Zoom guard for Safari, alongside the touch-action rules above.
+const vv=window.visualViewport,zoomed=()=>!!vv&&vv.scale>1.01;
+if(vv)vv.addEventListener('resize',()=>document.documentElement.classList.toggle('zoomed',zoomed()));
+document.addEventListener('gesturestart',e=>{if(!zoomed()&&(['play','intro','meet'].includes(S.mode)||(e.target.closest&&e.target.closest('.frame'))))e.preventDefault()});
+document.querySelector('.touch').addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()});
 const mb=document.getElementById('mute');
 function showMute(){mb.textContent=muted?'Sound off':'Sound on';mb.setAttribute('aria-pressed',muted)}
 function toggleMute(){muted=!muted;try{localStorage.setItem('rtta-muted',muted?'1':'0')}catch(e){}showMute()}
