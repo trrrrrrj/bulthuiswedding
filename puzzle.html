@@ -214,7 +214,9 @@ function build(){
     can.width = Math.ceil(cw + pad*2); can.height = Math.ceil(ch + pad*2);
     const g = can.getContext('2d'), path = piecePath(pc);
     g.save(); g.clip(path);
-    g.drawImage(img, pc.tx - pad, pc.ty - pad, can.width, can.height, 0, 0, can.width, can.height);
+    // Draw the whole photo offset, not a cropped source: border pieces' crops would run past the photo's
+    // edge, and some Safari versions stretch such a crop to fit, so the piece doesn't match its neighbors.
+    g.drawImage(img, pad - pc.tx, pad - pc.ty, W, H);
     // soft bevel so pieces read as cardboard
     g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.35)'; g.translate(-1,-1); g.stroke(path);
     g.strokeStyle = 'rgba(0,0,0,.45)'; g.translate(2,2); g.stroke(path);
