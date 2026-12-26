@@ -58,7 +58,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .zoomed .frame,.zoomed .frame canvas,.zoomed .touch,.zoomed .touch button{touch-action:auto}
 /* Touch screens: keep the game short enough that Jump and Duck fit on screen under it (the canvas is 2:1). */
 @media (pointer:coarse){.cab{max-width:min(960px,calc((100vh - 310px)*2));max-width:min(960px,calc((100svh - 310px)*2))}}
-@media (pointer:coarse) and (max-height:560px){.cab{max-width:min(960px,calc((100vh - 125px)*2));max-width:min(960px,calc((100svh - 125px)*2))}.now{flex-wrap:nowrap}.now b{flex:none}.now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (pointer:coarse) and (max-height:560px){.cab{max-width:min(960px,calc((100vh - 125px)*2));max-width:min(960px,calc((100svh - 125px)*2))}}
 @media (pointer:coarse){.touch{display:flex}.keys{display:none}.btns{width:100%}.btns button{flex:1}}
 </style>
 <header>
@@ -69,11 +69,12 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <main class="cab">
   <div class="frame">
     <canvas id="game" aria-label="Race to the Altar game. Press space or click to start and jump; press down to duck. On a phone, use the Jump and Duck buttons."></canvas>
-    <div class="now" aria-live="polite"><b id="lvN">Level 1</b><span id="lvT">It's a match</span></div>
     <div class="touch">
       <button id="tJump" type="button" aria-label="Jump"></button>
       <button id="tDuck" type="button" aria-label="Duck"></button>
     </div>
+    <!-- Below the buttons, so a level's longer text can't push them down mid-game. -->
+    <div class="now" aria-live="polite"><b id="lvN">Level 1</b><span id="lvT">It's a match</span></div>
     <div class="bar">
       <p class="keys"><b>Space / ↑ / click</b> jump · <b>↓</b> duck · <b>P</b> pause · <b>M</b> sound</p>
       <div class="btns">
